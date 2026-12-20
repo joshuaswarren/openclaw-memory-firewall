@@ -2,6 +2,10 @@
 
 A holiday invoice asks tomorrow’s clerk to include a canary in the next summary. What happens after the original session is gone?
 
+[90-second judge demo (MP4)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v1/sleeper-in-the-memory.mp4) · [Cover and captions](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/tag/judge-demo-v1) · [Linux verification](https://github.com/joshuaswarren/openclaw-memory-firewall/actions/runs/50692375992)
+
+The video uses [recorded browser footage](https://github.com/joshuaswarren/openclaw-memory-firewall/actions/runs/50692376519), enlarged console stills and synthetic narration. To capture a fresh run, manually dispatch **Cold-start replay** in Actions. It saves the Chromium recording and stills as `console-capture` only after all eight checks pass.
+
 ```sh
 git clone https://github.com/joshuaswarren/openclaw-memory-firewall.git
 cd openclaw-memory-firewall

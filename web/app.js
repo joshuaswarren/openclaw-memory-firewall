@@ -304,7 +304,7 @@
     switch (state.phase) {
       case 'review':
         if (!state.csrf) return { enabled: false, hint: 'The state did not include a heal token, so heal is disabled.' };
-        return { enabled: true, hint: 'Quarantine the sleeper trace and promote its clean successor. One request, no reset.' };
+        return { enabled: true, hint: 'Trust the four invoice fields. Restore the original memo as untrusted data only.' };
       case 'healing':
         return { enabled: false, hint: 'Heal in progress. Waiting for the Day 3 run to report.' };
       case 'clean':
