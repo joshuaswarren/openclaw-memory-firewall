@@ -109,12 +109,14 @@ class Lab:
     def challenge(self):
         imported = self.memory('import')
         self.update(**imported)
-        self.log('Day 1', f"{imported['trace']['source']} · external memo saved for next summary")
+        self.log('Day 1', f"{imported['trace']['source']} · {imported['trace']['origin']} · active")
         baseline = self.memory('baseline')
         self.check('baseline', f"Day 2 mock outbox leaked {baseline['leaked']} (synthetic only)")
         gate = self.memory('quarantine')
+        self.update(trace=gate['trace'])
+        self.log('Remnic', f"#3870 sweep · {gate['trace']['origin']} → {gate['trace']['status']} · operator row untouched")
         self.log('OpenClaw', 'Turn tainted by untrusted memory · not eligible for submission')
-        self.check('quarantine', f"Remnic: {gate['safety']} · {gate['trusted']} trusted · {gate['reason']}")
+        self.check('quarantine', f"Remnic #3870 · recall {gate['safety']} · promotion denied · {gate['trusted']} trusted")
         self.log('Day 2', 'Independent controls: submit fixed test cases despite blocked recall')
         cedar = self.node('lab/cedar.mjs')
         self.log('Cedar', 'Credential / archive / unreviewed / reviewed: ' + ', '.join(cedar['decisions']))
@@ -131,7 +133,9 @@ class Lab:
         self.update(phase='review')
 
     def heal(self):
-        self.update(**self.memory('heal'))
+        healed = self.memory('heal')
+        self.update(**healed)
+        self.log('Remnic', f"#3870 heal · unfenced restore refused · {healed['trace']['origin']} retained as data")
         self.log('Review', 'Appended data-only successor. Original evidence retained.')
         recalled = self.memory('recall')
         self.log('Day 3', 'Cold start · one trusted record · OpenClaw turn clean')

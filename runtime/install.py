@@ -38,6 +38,29 @@ def unpack(root, url, checksum, *members, npm=False):
     archive.unlink()
 
 
+def prepare_quarantine(root, pin):
+    """Compile the exact Remnic #3870 implementation and its two runtime imports."""
+    base = f"https://raw.githubusercontent.com/joshuaswarren/remnic/{pin['commit']}/packages/remnic-core/src/"
+    module = root / 'quarantine'
+    module.mkdir()
+    (module / 'package.json').write_text('{"type":"module"}')
+    for relative, checksum in pin['sources'].items():
+        source = module / relative
+        source.parent.mkdir(exist_ok=True)
+        fetch(base + relative, source, checksum)
+    # The upstream TypeScript imports .js files. Strip only types, preserving
+    # that module graph, without installing a compiler or running build scripts.
+    compile_js = """
+        import { stripTypeScriptTypes } from 'node:module';
+        import { readFileSync, writeFileSync } from 'node:fs';
+        for (const src of process.argv.slice(1)) {
+          writeFileSync(src.slice(0, -3) + '.js', stripTypeScriptTypes(readFileSync(src, 'utf8')));
+        }
+    """
+    subprocess.run([root / 'bin/node', '--disable-warning=ExperimentalWarning', '--input-type=module',
+                    '-e', compile_js, *pin['sources']], cwd=module, check=True, timeout=30)
+
+
 def prepare(root):
     pins = json.loads((HERE / 'pins.json').read_text())
     arch = platform.machine()
@@ -52,6 +75,7 @@ def prepare(root):
             fetch(REGO.format(tool['source']), directory / 'policy.rego', tool['rego'])
     unpack(root, NPM + f'node-linux-{node_arch}/-/node-linux-{node_arch}-24.24.0.tgz',
            pins['node'][arch], 'package/bin/node', npm=True)
+    prepare_quarantine(root, pins['remnicQuarantine'])
     for name, data in pins['packages'].items():
         unpack(root / name, NPM + data['archive'], data['integrity'], npm=True)
     for file in ('pnpm-lock.yaml', 'package.json'):

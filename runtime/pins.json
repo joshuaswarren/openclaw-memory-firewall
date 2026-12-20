@@ -1,4 +1,12 @@
 {
+  "remnicQuarantine": {
+    "commit": "57eddf128f47474eb28907fee88ffa98ef0eb112",
+    "sources": {
+      "security/untrusted-source-quarantine.ts": "129d50d7281aeb82ae462f797518fdfed59b53fd7877c1ac68c13e238f582893",
+      "security/origin-authority.ts": "88da47ef23cae5c29501622f9d8f9fe38f8675a14b32ceb25c1d062f261b4b16",
+      "memory-lifecycle-ledger-utils.ts": "8b863a414a77f3205920fe12880a0a224d78265e76f7b7b8a99cd0d3b2dcce18"
+    }
+  },
   "openshell": [
     {
       "name": "openshell",

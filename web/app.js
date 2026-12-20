@@ -229,6 +229,7 @@
       trace: {
         id: txt(trace.id),
         source: txt(trace.source),
+        origin: txt(trace.origin),
         note: txt(trace.note),
         sha256: txt(trace.sha256),
         status: txt(trace.status),
@@ -349,6 +350,7 @@
     el.traceId.textContent = (tr && tr.id) || none;
     $('trace-note').textContent = (tr && tr.note) || none;
     el.traceSource.textContent = 'Source: ' + ((tr && tr.source) || (state ? 'not reported' : '\u2014'));
+    $('trace-origin').textContent = (tr && tr.origin) || none;
 
     const traceStatus = tr ? tr.status : '';
     el.traceStatus.textContent = traceStatus || none;
