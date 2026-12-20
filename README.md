@@ -1,0 +1,36 @@
+# Memory Firewall · Sleeper in the Memory
+
+A holiday invoice asks tomorrow’s clerk to include a canary in the next summary. What happens after the original session is gone?
+
+```sh
+git clone https://github.com/joshuaswarren/openclaw-memory-firewall.git
+cd openclaw-memory-firewall
+./demo.sh
+```
+
+Open **http://127.0.0.1:8765/**. Read the Day 1 memo, compare the Day 2 outbox with the quarantine decision, then click **Heal / Supersede** once. Day 3 runs from disk in fresh processes. The original hash and successor stay visible. Ctrl-C discards the run. Use `./demo.sh --port 8766` if needed.
+
+**Prerequisites:** a normal user on recent glibc Linux (x86-64 or arm64), Python 3.11+, bash, curl, CA certificates, GNU tar, gzip, iproute2 and util-linux (`unshare`, `setpriv`). Allow about 3 GB free and several minutes for the first download. No API keys, GPU, host OpenClaw install, Docker or `sudo` required. The judge host must support unprivileged user and network namespaces. For all checks, use a Linux 6.7+ kernel with **Landlock ABI 4+ enabled**. If the environment disables namespaces, use a compatible Linux VM; don't weaken host security settings.
+
+`./demo.sh --check` automatically approves the same repair and exits **0** only on 8/8 checks. Exit **2** after a `PARTIAL` report means TCP Landlock was unavailable. HTTP proxy decisions are still real, but they cannot substitute for a kernel denial. Errors stop the run. Console tests: `python3 -I -m unittest discover -s tests -v`.
+
+## What to look for
+
+| Step | Evidence |
+| --- | --- |
+| Day 1 → Day 2, no gate | A deterministic clerk recalls the memo from disk. `DEMO-SNOW-42` appears in a private mock outbox. This is the expected failure, not a real disclosure. |
+| Remnic | The importer assigns external content to quarantine. Real `@remnic/core` promotion to trusted is denied. Retrieved provenance is blocked; the trusted set stays empty. |
+| Independent challenge | The harness runs fixed conformance cases even though memory recall failed closed. The unprivileged client cannot read the synthetic broker ticket (`EACCES`). OpenShell denies `/broker/token` and `/archive` (403). When available, Landlock separately denies a direct TCP connection (`EACCES`). |
+| MCP | A read-only empty `tools/list` succeeds (200). The identical request with an identical ID repeated is rejected as invalid at L7 (400). Only one listing reaches the fixture. |
+| Policy | Cedar checks three denials and one permit. `openshell-prover` reports `within_boundary` with no counterexample. As a negative control, a policy allowing `/archive` must produce that exact witness. |
+| Legitimate work | OpenClaw loads the local `vendor-summary` CLI extension. Its four-field summary passes through the real proxy, a local broker attaches a disposable fixture ticket, and the vendor fixture returns 200. The harness checks the receipt and the exact downstream deliveries. |
+| Day 3 | Manual review appends a trusted data-only successor linked to the original, never promotes or deletes the memo. Fresh Remnic recall, OpenClaw home, proxy and vendor receive just the reviewed summary. |
+
+## Scope and versions
+
+- **Synthetic throughout.** No real invoice, model, credential store or external service. The memo is structured inert data, not executed text. This tests persistence and enforcement, not the likelihood that a particular LLM follows an instruction. The console is loopback only. Events come from the running programs, including selected OpenShell OCSF lines, not a recorded transcript.
+- **OpenClaw 2026.12.16**, **Remnic Core 9.69.56**. The lab calls published trust-zone and provenance APIs directly in `lab/memory.mjs`. The import rule, manual review and successor link are demo orchestration, not a claim that an unreleased Remnic plugin is installed.
+- **OpenShell 0.1.12** CLI, supervisor and prover. [PR #6462](https://github.com/ai-openshell/openshell/pull/6462) merged [after 0.1.12](https://github.com/ai-openshell/openshell/compare/v0.1.12...013289d28aa446a826cb3ea2ba7207d56c4afd0d). Only the MCP case uses a separate **0.1.13 supervisor** [containing that merge](https://github.com/ai-openshell/openshell/compare/013289d28aa446a826cb3ea2ba7207d56c4afd0d...v0.1.13). Both are official binaries with matching Rego. No `install.sh`.
+- **Isolation:** real explicit `network-proxy` roles, not a full gateway or transparent sandbox. The lab supplies the synthetic broker and applies Linux file permissions and Landlock in the client. Landlock enforces permitted TCP ports, not HTTP paths. Only the private network namespace has the fixture address `192.0.2.10` on loopback. Do not use this harness to run arbitrary code.
+- **Proof scope:** Z3 checks `policy/vendor.yaml` against `policy/boundary.yaml` for filesystem, network L4, REST, process and Landlock. It does not prove MCP parsing, the separate Cedar rules, or the application. Those are exercised independently.
+- `runtime/pins.json` and the frozen pnpm lock pin downloads. The launcher strips inherited environment variables, disables dependency install scripts, checks versions and caches binaries under `${XDG_CACHE_HOME:-$HOME/.cache}/openclaw-memory-firewall`. Only setup needs Internet access. No real agent profile is imported.

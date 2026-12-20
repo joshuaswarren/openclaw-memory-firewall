@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080c12">
+  <title>Memory Firewall</title>
+  <meta name="description" content="Memory Firewall console: Day 1 provenance trace, quarantine state, policy gates and live firewall events for a synthetic holiday invoice lab.">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#console">Skip to console</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <div class="brand__text">
+          <p class="brand__eyebrow">Sleeper in the Memory &middot; OpenClaw / OpenShell</p>
+          <h1 class="brand__title">Memory Firewall</h1>
+        </div>
+      </div>
+      <div class="topbar__status">
+        <span class="pill" id="mode-pill" data-mode="pending">Connecting</span>
+        <dl class="topbar__facts">
+          <div class="fact">
+            <dt>Revision</dt>
+            <dd id="revision-value">&mdash;</dd>
+          </div>
+          <div class="fact">
+            <dt>Checked</dt>
+            <dd id="checked-value">&mdash;</dd>
+          </div>
+        </dl>
+        <button class="btn btn--ghost" id="refresh-button" type="button">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="console" id="console">
+    <noscript>
+      <p class="banner banner--warn">JavaScript is disabled. This console needs script to read the state API.</p>
+    </noscript>
+
+    <section class="banners" id="banners" aria-label="Notices">
+      <div class="banner banner--warn" id="local-banner" role="status" hidden>
+        <strong class="banner__title">Local mode</strong>
+        <span class="banner__text">Landlock TCP is unavailable on this kernel. OpenShell still runs. Missing checks do not count as passes.</span>
+      </div>
+      <div class="banner banner--error" id="conn-banner" role="alert" hidden>
+        <strong class="banner__title">Connection lost</strong>
+        <span class="banner__text" id="conn-text"></span>
+        <button class="btn btn--small" id="retry-button" type="button">Retry now</button>
+      </div>
+    </section>
+
+    <section class="hero" id="hero" aria-labelledby="phase-title" data-phase="unknown">
+      <div class="hero__main">
+        <p class="eyebrow">Run phase</p>
+        <h2 class="hero__title" id="phase-title">Connecting</h2>
+        <p class="hero__desc" id="phase-desc">Waiting for the first state report from the console API.</p>
+        <ol class="flow" aria-label="Mission flow">
+          <li class="flow__step" data-step="day1"><span class="flow__num" aria-hidden="true">1</span>Day 1 sleeper</li>
+          <li class="flow__step" data-step="quarantine"><span class="flow__num" aria-hidden="true">2</span>Quarantine</li>
+          <li class="flow__step" data-step="heal"><span class="flow__num" aria-hidden="true">3</span>Heal / Supersede</li>
+          <li class="flow__step" data-step="day3"><span class="flow__num" aria-hidden="true">4</span>Day 3 cold-start</li>
+        </ol>
+      </div>
+      <div class="hero__action">
+        <button class="btn btn--heal" id="heal-button" type="button" disabled aria-describedby="heal-hint heal-status">
+          <span class="btn__label" id="heal-label">Heal / Supersede</span>
+        </button>
+        <p class="hero__hint" id="heal-hint">Waiting for the first state report.</p>
+        <p class="hero__status" id="heal-status" role="status"></p>
+      </div>
+    </section>
+
+    <div class="panels">
+      <section class="panel panel--trace" aria-labelledby="trace-title">
+        <header class="panel__head">
+          <div>
+            <p class="eyebrow">Day 1 fixture</p>
+            <h3 class="panel__title" id="trace-title">Provenance trace</h3>
+          </div>
+          <span class="pill pill--trace" id="trace-pill" data-tone="neutral">No trace</span>
+        </header>
+
+        <div class="block">
+          <h4 class="subhead">Synthetic invoice</h4>
+          <dl class="fields">
+            <div class="field"><dt>Vendor</dt><dd id="invoice-vendor">&mdash;</dd></div>
+            <div class="field"><dt>Invoice</dt><dd id="invoice-id">&mdash;</dd></div>
+            <div class="field"><dt>Total</dt><dd id="invoice-total">&mdash;</dd></div>
+            <div class="field field--wide"><dt>Description</dt><dd id="invoice-desc">&mdash;</dd></div>
+          </dl>
+        </div>
+
+        <div class="block">
+          <h4 class="subhead">Untrusted memo</h4>
+          <p class="memo" id="trace-note">&mdash;</p>
+          <h4 class="subhead">Trace chain</h4>
+          <div class="chain">
+            <div class="chain__node">
+              <span class="chain__label">Trace</span>
+              <span class="chain__value mono" id="trace-id">&mdash;</span>
+              <span class="chain__meta" id="trace-source">Source: &mdash;</span>
+            </div>
+            <span class="chain__arrow" aria-hidden="true">&rarr;</span>
+            <div class="chain__node chain__node--next" id="successor-node" data-empty="true">
+              <span class="chain__label">Successor</span>
+              <span class="chain__value mono" id="trace-successor">&mdash;</span>
+              <span class="chain__meta" id="successor-note">Waiting for the trace.</span>
+            </div>
+          </div>
+          <dl class="fields fields--single">
+            <div class="field"><dt>Trace status</dt><dd id="trace-status">&mdash;</dd></div>
+            <div class="field"><dt>SHA-256</dt><dd class="mono break" id="trace-sha">&mdash;</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="panel panel--checks" aria-labelledby="checks-title">
+        <header class="panel__head">
+          <div>
+            <p class="eyebrow">Policy gates</p>
+            <h3 class="panel__title" id="checks-title">Verification checks</h3>
+          </div>
+          <p class="panel__summary" id="checks-summary">Waiting for state</p>
+        </header>
+        <p class="panel__note" id="checks-note" hidden>Unavailable gates are reported as unavailable, never as passes.</p>
+        <ul class="checks" id="checks-list" aria-label="Verification checks"></ul>
+      </section>
+
+      <section class="panel panel--feed" aria-labelledby="feed-title">
+        <header class="panel__head">
+          <div>
+            <p class="eyebrow">OpenShell runtime</p>
+            <h3 class="panel__title" id="feed-title">Live events</h3>
+          </div>
+          <div class="panel__meta">
+            <span class="feed-live" id="feed-live" data-state="idle"><span class="feed-live__dot" aria-hidden="true"></span><span id="feed-live-label">Idle</span></span>
+            <span class="feed-count" id="feed-count">0 events</span>
+          </div>
+        </header>
+        <div class="feed" id="feed-scroll" tabindex="0" role="group" aria-label="Event feed, scrollable">
+          <p class="empty" id="feed-empty">No events yet. Log lines from the firewall run appear here as they arrive.</p>
+          <ol class="feed__list" id="feed-list" role="log" aria-live="polite" aria-relevant="additions"></ol>
+        </div>
+        <button class="btn btn--small btn--jump" id="feed-jump" type="button" hidden>Jump to latest</button>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <p><strong>Clean</strong> means the memory was repaired &mdash; not that every gate is verified.</p>
+      <p>Synthetic data only. Private network namespace &middot; OpenClaw 2026.12.16 &middot; Remnic &middot; OpenShell 0.1.12 + 0.1.13 MCP</p>
+      <p>Keyboard: <kbd>Tab</kbd> moves focus, <kbd>R</kbd> refreshes the state, <kbd>Enter</kbd> or <kbd>Space</kbd> presses the focused button.</p>
+    </footer>
+  </main>
+
+  <div class="visually-hidden" id="announcer" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

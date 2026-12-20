@@ -1,0 +1,25 @@
+{
+  "id": "claw-vendor-summary",
+  "name": "Claw Vendor Summary",
+  "description": "Deterministic vendor invoice summary plugin for the claw workflow.",
+  "version": "1.0.0",
+  "categories": ["other"],
+  "cliCommands": [
+    {
+      "name": "vendor-summary",
+      "description": "Summarize a vendor invoice record deterministically"
+    }
+  ],
+  "activation": {
+    "onStartup": false,
+    "onCommands": ["vendor-summary"]
+  },
+  "contracts": {
+    "tools": ["vendor_summary"]
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  }
+}

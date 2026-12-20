@@ -1,0 +1,50 @@
+{
+  "openshell": [
+    {
+      "name": "openshell",
+      "version": "0.1.12",
+      "x86_64": "c7a405a031cd2900d04a6489980a01653b6adac003b821dba0d5cc0e46240b5d",
+      "aarch64": "8eb74835466f39ca82d053462441680704b858410eacc42a9d5d9b735ea9f6bd"
+    },
+    {
+      "name": "openshell-prover",
+      "version": "0.1.12",
+      "x86_64": "4347d75c950208f1c6b180bee8f7c4e765d66a3afdc86fd17b2797d617cd5211",
+      "aarch64": "217ce890dc99059bf14f70286431921bfc89db751b6af725a7c9d772fbc8d9ae"
+    },
+    {
+      "name": "openshell-supervisor",
+      "version": "0.1.12",
+      "x86_64": "a1030aa09f95ef680d671233cf2d7e5e5288eccdde06230855b047de270c095e",
+      "aarch64": "7f7fdc9a2766c9cdc49bd993f85b387c0f00788057379817482c6bd7b8122f3b",
+      "source": "2b9b535669d7348d109ca3193a8114eb30d53435",
+      "rego": "74b820f06ce264ea477077fa61fb1643ccbb56adef75b0211652a6f37ad693dc"
+    },
+    {
+      "name": "openshell-supervisor",
+      "version": "0.1.13",
+      "x86_64": "7b9de912cdd774dce4e1d7adb2272e5dad14a4acc2298b88779ad9d97ea5cbe1",
+      "aarch64": "c636d4730db0a3923a6b05738c0f89495376a327c6b5087aced759deca674d58",
+      "source": "18fae6bd0f145b6dcff94069478f2f5163e4f3de",
+      "rego": "5b56c2c5108e6bf7d96f9e91ef2973a17e35c440643f074946e560647d4124ef"
+    }
+  ],
+  "node": {
+    "x86_64": "sha512-xYN4A7XAcYxmqIBttSk7fqc+bJzsZoID7vOkRt0Q15P21Sjc9NdoOQWk94YYs8LQNaCUhN7P0Kz0quC7Q6+/TA==",
+    "aarch64": "sha512-pxQg6NSyNSbDkc/kp1M+AiVWL5piml+GwA7qVlho/cwdJ/7EHbxWGlyM4rnaDtsSN6opRIRQb3mt0tzoslDotQ=="
+  },
+  "packages": {
+    "cedar": {
+      "archive": "@cedar-policy/cedar-wasm/-/cedar-wasm-4.16.0.tgz",
+      "integrity": "sha512-YB4WP/ei3EMRKhUjVOj6mzbxm2vp0kf/qr5gp8CebhCvsl5o+HWTNNkJ/KsvrnAmmN2e8oNpQvhK46W5z/vHEg=="
+    },
+    "core": {
+      "archive": "@remnic/core/-/core-9.69.56.tgz",
+      "integrity": "sha512-yUupAyEDV7QfwZYp4PWc03cFyqZosyaardaPXDHpq8LBqoBQmq5SJErtEjhsa+phX/MHUVKq40RU/qnFJoy/7Q=="
+    },
+    "pnpm": {
+      "archive": "pnpm/-/pnpm-10.32.1.tgz",
+      "integrity": "sha512-pwaTjw6JrBRWtlY+q07fHR+vM2jRGR/FxZeQ6W3JGORFarLmfWE94QQ9LoyB+HMD5rQNT/7KnfFe8a1Wc0jyvg=="
+    }
+  }
+}
