@@ -21,9 +21,12 @@ def fetch(url, dest, checksum):
     print('Checking', url.rsplit('/', 1)[1], flush=True)
     subprocess.run(['curl', '-fsSL', '--proto', '=https', '--proto-redir', '=https', '--retry', '3',
                     '--max-time', '360', '-o', str(dest), url], check=True)
+    digest = hashlib.new(algorithm)
     with dest.open('rb') as stream:
-        if hashlib.file_digest(stream, algorithm).hexdigest() != expected:
-            raise ValueError('download checksum mismatch: ' + dest.name)
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    if digest.hexdigest() != expected:
+        raise ValueError('download checksum mismatch: ' + dest.name)
 
 
 def unpack(root, url, checksum, *members, npm=False):

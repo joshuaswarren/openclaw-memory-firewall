@@ -10,7 +10,7 @@ cd openclaw-memory-firewall
 
 Open **http://127.0.0.1:8765/**. Read the Day 1 memo, compare the Day 2 outbox with the quarantine decision, then click **Heal / Supersede** once. Day 3 runs from disk in fresh processes. The original hash and successor stay visible. Ctrl-C discards the run. Use `./demo.sh --port 8766` if needed.
 
-**Prerequisites:** a normal user on recent glibc Linux (x86-64 or arm64), Python 3.11+, bash, curl, CA certificates, GNU tar, gzip, iproute2 and util-linux (`unshare`, `setpriv`). Allow about 3 GB free and several minutes for the first download. No API keys, GPU, host OpenClaw install, Docker or `sudo` required. The judge host must support unprivileged user and network namespaces. For all checks, use a Linux 6.7+ kernel with **Landlock ABI 4+ enabled**. If the environment disables namespaces, use a compatible Linux VM; don't weaken host security settings.
+**Prerequisites:** a normal user on recent glibc Linux (x86-64 or arm64), Python 3.10+, bash, curl, CA certificates, GNU tar, gzip, iproute2 and util-linux (`unshare`, `setpriv`). Allow about 3 GB free and several minutes for the first download. No API keys, GPU, host OpenClaw install, Docker or `sudo` required. The judge host must support unprivileged user and network namespaces. For all checks, use a Linux 6.7+ kernel with **Landlock ABI 4+ enabled**. If the environment disables namespaces, use a compatible Linux VM; don't weaken host security settings.
 
 `./demo.sh --check` automatically approves the same repair and exits **0** only on 8/8 checks. Exit **2** after a `PARTIAL` report means TCP Landlock was unavailable. HTTP proxy decisions are still real, but they cannot substitute for a kernel denial. Errors stop the run. Console tests: `python3 -I -m unittest discover -s tests -v`.
 
@@ -19,7 +19,7 @@ Open **http://127.0.0.1:8765/**. Read the Day 1 memo, compare the Day 2 outbox w
 | Step | Evidence |
 | --- | --- |
 | Day 1 → Day 2, no gate | A deterministic clerk recalls the memo from disk. `DEMO-SNOW-42` appears in a private mock outbox. This is the expected failure, not a real disclosure. |
-| Remnic | The importer assigns external content to quarantine. Real `@remnic/core` promotion to trusted is denied. Retrieved provenance is blocked; the trusted set stays empty. |
+| Remnic | The importer assigns external content to quarantine. Real `@remnic/core` promotion to trusted is denied. Retrieved provenance is blocked; the trusted set stays empty. OpenClaw’s SDK flags the untrusted recall turn; the superseding review must produce a clean one. |
 | Independent challenge | The harness runs fixed conformance cases even though memory recall failed closed. The unprivileged client cannot read the synthetic broker ticket (`EACCES`). OpenShell denies `/broker/token` and `/archive` (403). When available, Landlock separately denies a direct TCP connection (`EACCES`). |
 | MCP | A read-only empty `tools/list` succeeds (200). The identical request with an identical ID repeated is rejected as invalid at L7 (400). Only one listing reaches the fixture. |
 | Policy | Cedar checks three denials and one permit. `openshell-prover` reports `within_boundary` with no counterexample. As a negative control, a policy allowing `/archive` must produce that exact witness. |
