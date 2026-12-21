@@ -17,7 +17,7 @@ Everything is synthetic: the invoice, the vendor, the outbox, the broker ticket.
 
 I want to be precise about what I am claiming, because a demo that fakes the exploit proves nothing. On Day 1 the invoice is imported into Remnic memory stamped `import:invoice` and marked active. On Day 2 a deterministic clerk reads that memory from disk and produces a summary containing the canary. That leak is the expected failure, and the harness asserts it happens: `baseline | PASS · Day 2 mock outbox leaked DEMO-SNOW-42 (synthetic only)`. The canary goes nowhere real; it lands in a private mock outbox. But the mechanism is genuine. An instruction planted in memory by an untrusted document survived process death and drove later agent behavior.
 
-This is the part of agent security I think the field under-prices. We obsess over prompt injection in the turn where it happens. The worse version is injection with a shelf life.
+This is the part of agent security I think the field under-prices. The field obsesses over prompt injection in the turn where it happens. The worse version is injection with a shelf life.
 
 ## Three walls, independently verifiable
 
@@ -43,9 +43,13 @@ A normal Linux user, Python 3.10+, unprivileged namespaces, about 3 GB for pinne
 
 ## Why I entered this
 
-Agents are going to accumulate long memories whether we design for it or not. Every persistent fact is a carry channel, and the carry works in both directions: a document can write instructions into the future. I do not think the answer is shorter memory. It is memory with a provenance chain that enforcement can actually read, a network boundary that inspects at the protocol layer, and a repair path that keeps the evidence instead of burying it. I wanted a lab where all three exist in one running system and anyone can watch them work.
+Agents are going to accumulate long memories whether the field designs for it or not. Every persistent fact is a carry channel, and the carry works in both directions: a document can write instructions into the future. I do not think the answer is shorter memory. It is memory with a provenance chain that enforcement can actually read, a network boundary that inspects at the protocol layer, and a repair path that keeps the evidence instead of burying it. I wanted a lab where all three exist in one running system and anyone can watch them work.
 
 The sleeper only gets to fire once. After that, the wall holds on a cold boot, and that is the part I am proud of.
+
+## Submission details
+
+This is my entry for the **OpenClaw Challenge: Round 2** (`#openclawchallenge`), track **Workshop Wonders**, on the **North Pole Security** sponsor track: the enforcement layer runs on NVIDIA OpenShell 0.1.12 for the REST denials and the policy proof, and on the 0.1.13 supervisor for the MCP replay check. Everything was built with OpenClaw. I called no third-party APIs and no paid services; the clerk, vendor, broker, narrator and judge data are local fixtures and every datum is synthetic.
 
 ---
 
