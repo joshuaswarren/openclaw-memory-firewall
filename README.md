@@ -16,7 +16,9 @@ Open **http://127.0.0.1:8765/**. Read the Day 1 memo, compare the Day 2 outbox w
 
 **Prerequisites:** a normal user on recent glibc Linux (x86-64 or arm64), Python 3.10+, bash, curl, CA certificates, GNU tar, gzip, iproute2 and util-linux (`unshare`, `setpriv`). Allow about 3 GB free and several minutes for the first download. No API keys, GPU, host OpenClaw install, Docker or `sudo` required. The judge host must support unprivileged user and network namespaces. For all checks, use a Linux 6.7+ kernel with **Landlock ABI 4+ enabled**. If the environment disables namespaces, use a compatible Linux VM; don't weaken host security settings.
 
-`./demo.sh --check` automatically approves the same repair and exits **0** only on 8/8 checks. Exit **2** after a `PARTIAL` report means TCP Landlock was unavailable. HTTP proxy decisions are still real, but they cannot substitute for a kernel denial. Errors stop the run. Console tests: `python3 -I -m unittest discover -s tests -v`.
+`./demo.sh --smoke` checks the pins, the arm64 lockfile, free space and a private network namespace, then exits. It does not download. `./demo.sh --check` automatically approves the same repair and exits **0** only on 8/8 checks. Exit **2** after a `PARTIAL` report means TCP Landlock was unavailable. Exit **2** from `--smoke` means the namespace probe failed. HTTP proxy decisions are still real, but they cannot substitute for a kernel denial. Errors stop the run. Console tests: `python3 -I -m unittest discover -s tests -v`.
+
+**DGX Spark (aarch64, Ubuntu 24.04).** Pins and the lockfile already cover `aarch64` / `linux-arm64`. Stock Ubuntu confines unprivileged user namespaces. The launcher still uses `unshare` when the kernel allows it, including `unshare --net` for a container that is already root. On the Spark desktop, if `unshare` is denied, it uses the distro `/usr/bin/bwrap` and does not change `kernel.apparmor_restrict_unprivileged_userns`. If `--smoke` exits 2, install the distro `bubblewrap` package and rerun. Do not disable the sysctl on a shared host.
 
 ## What to look for
 

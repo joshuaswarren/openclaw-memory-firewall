@@ -14,6 +14,11 @@ CHECKS = ('baseline', 'quarantine', 'broker', 'egress', 'mcp', 'prover', 'vendor
 NAMESPACE = ['unshare', '--user', '--map-root-user', '--net']
 
 
+def set_namespace(prefix):
+    global NAMESPACE
+    NAMESPACE = list(prefix)
+
+
 def environment(home):
     return {'HOME': str(home), 'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}
 

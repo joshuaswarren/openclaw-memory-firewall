@@ -3,6 +3,7 @@ import argparse
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,7 +14,9 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'lab'), str(ROOT / 'runtime')]
 import install
-from run import Lab, NAMESPACE
+from client import abi
+from namespace import BWRAP, NamespaceError, select_namespace
+from run import Lab, set_namespace
 
 ASSETS = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
           '/style.css': ('style.css', 'text/css')}
@@ -65,16 +68,84 @@ def handler(lab):
     return Console
 
 
+def in_container():
+    if Path('/.dockerenv').is_file() or Path('/run/.containerenv').is_file():
+        return True
+    try:
+        cgroup = Path('/proc/1/cgroup').read_text()
+    except OSError:
+        return False
+    return any(mark in cgroup for mark in ('docker', 'containerd', 'kubepods', 'lxc', 'libpod'))
+
+
+def apparmor_restrict():
+    path = Path('/proc/sys/kernel/apparmor_restrict_unprivileged_userns')
+    try:
+        text = path.read_text().strip()
+    except OSError:
+        return None
+    return 1 if text == '1' else 0 if text == '0' else None
+
+
+def probe(argv):
+    completed = subprocess.run(argv, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if completed.returncode and completed.stderr.strip():
+        print(completed.stderr.strip().splitlines()[-1], file=sys.stderr)
+    return completed.returncode
+
+
+def resolve_namespace():
+    try:
+        prefix = select_namespace(probe, os.geteuid(), in_container(), apparmor_restrict(),
+                                  bool(shutil.which('bwrap')))
+    except NamespaceError as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(2) from None
+    set_namespace(prefix)
+    return prefix
+
+
+def require_tools(parser):
+    for tool in ('ip', 'setpriv', 'unshare', 'curl', 'tar'):
+        if not shutil.which(tool):
+            parser.error(f'missing {tool}; see prerequisites')
+
+
+def smoke(parser):
+    """Packaging and namespace preflight. No downloads."""
+    require_tools(parser)
+    if sys.version_info < (3, 10):
+        parser.error('Python 3.10+ required')
+    problems = install.packaging_problems(
+        json.loads((ROOT / 'runtime/pins.json').read_text()),
+        (ROOT / 'runtime/pnpm-lock.yaml').read_text())
+    if problems:
+        print('packaging pin check failed: ' + '; '.join(problems), file=sys.stderr)
+        return 1
+    free = shutil.disk_usage(Path.home()).free
+    if free < 3 * 1024 ** 3:
+        print(f'Need about 3 GB free for the first download; have {free / 1024 ** 3:.1f} GB', file=sys.stderr)
+        return 1
+    prefix = resolve_namespace()
+    kind = 'bwrap' if prefix[:1] == BWRAP[:1] else 'unshare'
+    version = abi()
+    if version < 4:
+        print(f'Landlock ABI {version}: TCP denial will be unavailable and --check will exit 2', file=sys.stderr)
+    print(f'smoke ok · arch {install.canonical_arch()} · namespace {kind} · landlock {version} · {free / 1024 ** 3:.1f} GB free')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--check', action='store_true', help='auto-heal, exit 2 for missing Landlock TCP')
+    parser.add_argument('--smoke', action='store_true', help='check packaging and namespace, then exit')
     args = parser.parse_args()
-    for tool in ('ip', 'setpriv', 'unshare', 'curl', 'tar'):
-        if not shutil.which(tool):
-            parser.error(f'missing {tool}; see prerequisites')
-    if subprocess.run([*NAMESPACE, 'true']).returncode:
-        parser.error('requires unprivileged Linux user + network namespaces; use a compatible VM')
+    if args.smoke:
+        return smoke(parser)
+    require_tools(parser)
+    prefix = resolve_namespace()
+    print('namespace:', 'bwrap' if prefix[:1] == BWRAP[:1] else 'unshare', flush=True)
     runtime = install.main()
     with tempfile.TemporaryDirectory(prefix='memory-firewall-') as work:
         lab = Lab(runtime, Path(work))
