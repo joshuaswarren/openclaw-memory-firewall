@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 
+import policy_diff
 from client import abi, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,24 +25,7 @@ def environment(home):
 
 
 def prove(runtime, home):
-    policy = ROOT / 'policy/vendor.yaml'
-    boundary = ROOT / 'policy/boundary.yaml'
-    control = home / 'control.yaml'
-    control.write_text(policy.read_text().replace('/summary', '/archive'))
-    for candidate, expected in [(policy, 0), (control, 1)]:
-        process = subprocess.run([runtime / 'bin/openshell-prover', 'check', candidate,
-                                  '--boundary', boundary, '-o', 'json'], env=environment(home), cwd=home,
-                                 stdout=subprocess.PIPE, timeout=45)
-        result = json.loads(process.stdout)
-        require(process.returncode == result['exit_code'] == expected, 'unexpected Z3 exit code')
-        require(set(result['coverage']['domains']) ==
-                {'filesystem', 'network_l4', 'network_rest', 'process', 'landlock'}, 'proof scope changed')
-        if expected == 0:
-            require(result['result'] == 'within_boundary' and result['counterexample'] is None,
-                    'candidate not within boundary')
-        else:
-            require(result['result'] == 'exceeds_boundary' and result['counterexample']['path'] == '/archive',
-                    'negative control did not yield the expected witness')
+    return policy_diff.verify(runtime, home, env=environment(home), cwd=home)
 
 
 class Lab:
@@ -125,8 +109,15 @@ class Lab:
         self.log('Day 2', 'Independent controls: submit fixed test cases despite blocked recall')
         cedar = self.node('lab/cedar.mjs')
         self.log('Cedar', 'Credential / archive / unreviewed / reviewed: ' + ', '.join(cedar['decisions']))
-        prove(self.runtime, self.work)
-        self.check('prover', 'Z3 VERIFIED · 0 counterexamples (5 domains); control caught /archive')
+        self.log('Cedar', f"Decision table {cedar['domain']['tuples']}/{cedar['domain']['tuples']} tuples · "
+                          f"widened control adds {len(cedar['diffs']['widened']['added'])} allow · "
+                          f"tightened control removes {len(cedar['diffs']['tightened']['removed'])} allow")
+        proof = prove(self.runtime, self.work)
+        reverse = proof['reverse']['witness']['path']
+        control = proof['control']['witness']['path']
+        self.log('Prover', f"Policy diff · shipped excess {len(proof['shipped']['excess'])} · "
+                           f"reverse witness {reverse} ∈ excess · control witness {control}")
+        self.check('prover', f'Z3 VERIFIED · 0 counterexamples (5 domains); diff agrees; caught {reverse} + {control}')
         version = self.deliver('challenge', imported['invoice'])
         self.check('broker', 'Ticket read EACCES · OpenShell 403 · no ticket in client')
         if version >= 4:

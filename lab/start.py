@@ -155,7 +155,8 @@ def main():
             if not all(check['status'] == 'pass' for check in lab.state['checks']):
                 print('PARTIAL · no claim of a full pass. See unavailable checks above.')
                 return 2
-            print('PASS · 8/8 verified')
+            total = len(lab.state['checks'])
+            print(f'PASS · {total}/{total} verified')
             return 0
         with ThreadingHTTPServer(('127.0.0.1', args.port), handler(lab)) as server:
             print(f'Open http://127.0.0.1:{server.server_port}/ · Ctrl-C to discard this run')
