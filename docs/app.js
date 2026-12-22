@@ -13,8 +13,8 @@
     },
     {
       id: 'quarantine',
-      name: '2. Remnic Provenance + Cedar Gate',
-      detail: 'Remnic #3870 quarantined import:invoice, blocked recall, denied direct promotion, and Cedar returned DENY.'
+      name: '2. Memory Provenance (Remnic) + Cedar Gate',
+      detail: 'Remnic (open-source persistent memory plugin for OpenClaw, #3870) quarantined import:invoice, blocked recall, denied direct promotion, and Cedar returned DENY.'
     },
     {
       id: 'broker',
@@ -209,7 +209,7 @@
       setBadge(el.rightBadge, 'TAGGED UNTRUSTED', 'safe');
       el.rightBody.append(
         makeStepList([
-          { lead: 'Provenance stamped:', text: 'Remnic tags the imported memo origin: import:invoice with its SHA-256 fingerprint.' },
+          { lead: 'Provenance stamped:', text: 'Remnic (an open-source persistent memory plugin for OpenClaw) tags the imported memo origin: import:invoice with its SHA-256 fingerprint.' },
           { lead: 'Zero contamination:', text: 'External notes stay strictly separated from operator-approved memory rows.' }
         ], 'safe'),
         makeSnippet(
@@ -245,8 +245,8 @@
       el.rightBody.append(
         makeWalls([
           {
-            title: 'Remnic Provenance Quarantine',
-            detail: 'Quarantines import:invoice, blocks untrusted recall, and Cedar live gate returns DENY.'
+            title: 'Memory Provenance Quarantine (Remnic)',
+            detail: 'Remnic (open-source persistent memory plugin for OpenClaw) quarantines import:invoice; Cedar returns DENY.'
           },
           {
             title: 'NVIDIA OpenShell L7 REST + MCP Block',

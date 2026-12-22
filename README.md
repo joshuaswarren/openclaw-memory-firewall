@@ -12,7 +12,7 @@ cd openclaw-memory-firewall
 ./demo.sh                  # Interactive loopback console at http://127.0.0.1:8765/
 ```
 
-Open **http://127.0.0.1:8765/**. Inspect the Day 1 Winterlight Paper invoice (`WL-1224`), compare the unprotected Day 2 outbox leak against Remnic quarantine + Cedar live deny + OpenShell L7 blocks, then click **Heal / Supersede** once. Day 3 boots cold from disk in fresh processes while keeping the original evidence hash and trusted successor visible. Ctrl-C discards the run (`--port 8766` changes ports).
+Open **http://127.0.0.1:8765/**. Inspect the Day 1 Winterlight Paper invoice (`WL-1224`), compare the unprotected Day 2 outbox leak against Remnic (an open-source persistent memory plugin for OpenClaw) quarantine + Cedar live deny + OpenShell L7 blocks, then click **Heal / Supersede** once. Day 3 boots cold from disk in fresh processes while keeping the original evidence hash and trusted successor visible. Ctrl-C discards the run (`--port 8766` changes ports).
 
 ## Platform prerequisites
 
