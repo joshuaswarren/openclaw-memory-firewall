@@ -189,7 +189,7 @@ code, pre, .mono {
 
 .hero {
   text-align: center;
-  max-width: 780px;
+  max-width: 880px;
   margin: 0 auto 16px;
 }
 
@@ -204,10 +204,10 @@ code, pre, .mono {
 
 .hero__subtitle {
   margin: 0 auto 14px;
-  font-size: clamp(15px, 1.45vw, 18px);
+  font-size: clamp(15px, 1.32vw, 17px);
   line-height: 1.44;
   color: var(--text-soft);
-  max-width: 680px;
+  max-width: 860px;
 }
 
 .hero__cta-row {
