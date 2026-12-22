@@ -248,7 +248,7 @@
     let label = 'Connecting';
     if (state) {
       mode = state.mode;
-      label = mode === 'live' ? 'Live mode' : mode === 'local' ? 'Local mode' : 'Unknown mode';
+      label = mode === 'live' ? 'CI replay (ABI 4+)' : mode === 'local' ? 'Local mode' : 'Unknown mode';
     }
     el.modePill.dataset.mode = mode;
     el.modePill.textContent = label;
@@ -523,7 +523,7 @@
       label = 'Reconnecting';
     } else if (state) {
       status = 'live';
-      label = 'Live';
+      label = 'CI Replay';
     }
     el.feedLive.dataset.state = status;
     el.feedLiveLabel.textContent = label;

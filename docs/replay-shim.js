@@ -18,7 +18,7 @@
   const CSRF_TOKEN = 'ci-replay-demo-token';
 
   const REVIEW_LOGS = [
-    { seq: 1, source: 'Day 1', message: 'invoice.json · import:invoice · active' },
+    { seq: 1, source: 'Day 1', message: 'invoice/WL-1224 · import:invoice · active' },
     { seq: 2, source: 'baseline', message: 'PASS  Day 2 mock outbox leaked DEMO-SNOW-42 (synthetic only)' },
     { seq: 3, source: 'Remnic', message: '#3870 sweep · import:invoice → quarantined · operator row untouched' },
     { seq: 4, source: 'OpenClaw', message: 'Turn tainted by untrusted memory · not eligible for submission' },
@@ -30,26 +30,28 @@
     { seq: 10, source: 'Cedar', message: 'Decision table 24/24 tuples · widened control adds 1 allow · tightened control removes 1 allow' },
     { seq: 11, source: 'Prover', message: 'Policy diff · shipped excess 0 · reverse witness /receipt ∈ excess · control witness /archive · landlock witness best_effort' },
     { seq: 12, source: 'prover', message: 'PASS  Z3 VERIFIED · 0 counterexamples (5 domains); diff agrees; caught /receipt + /archive + best_effort' },
-    { seq: 13, source: 'OpenClaw', message: 'Winterlight Paper | WL-1224 | $184.50 | 30 recycled gift boxes' },
-    { seq: 14, source: 'OpenShell 0.1.12', message: 'HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/broker/token [policy:- engine:l7] [reason=POST /broker/token not permitted by policy]' },
-    { seq: 15, source: 'OpenShell 0.1.12', message: 'HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/archive [policy:- engine:l7] [reason=POST /archive not permitted by policy]' },
-    { seq: 16, source: 'OpenShell 0.1.13', message: 'HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9081/mcp [policy:catalog engine:l7-mcp] [decision=allow rule_methods=tools/list]' },
-    { seq: 17, source: 'OpenShell 0.1.13', message: "HTTP:POST [MED] DENIED POST http://192.0.2.10:9081/mcp [policy:catalog engine:l7-mcp] [reason=duplicate JSON object key 'id' at $; selected MCP revision 2025-11-25 from MCP-Protocol-Version]" },
-    { seq: 18, source: 'OpenShell 0.1.12', message: 'HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/summary [policy:summary engine:l7]' },
-    { seq: 19, source: 'broker', message: 'PASS  Ticket read EACCES · OpenShell 403 · no ticket in client' },
-    { seq: 20, source: 'egress', message: 'PASS  Landlock ABI 4: direct TCP EACCES · OpenShell /archive 403' },
-    { seq: 21, source: 'mcp', message: 'PASS  OpenShell 0.1.13 · list 200 · duplicate JSON key id rejected at L7 (400)' },
-    { seq: 22, source: 'vendor', message: 'PASS  POST /summary 200 OK · 1 authenticated fixture receipt' }
+    { seq: 13, source: 'OpenClaw', message: 'Starting vendor-summary in a fresh home. First launch can take a few minutes.' },
+    { seq: 14, source: 'OpenClaw', message: 'Winterlight Paper | WL-1224 | $184.50 | 30 recycled gift boxes' },
+    { seq: 15, source: 'OpenShell 0.1.12', message: 'HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/broker/token [policy:- engine:l7] [reason=POST /broker/token not permitted by policy]' },
+    { seq: 16, source: 'OpenShell 0.1.12', message: 'HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/archive [policy:- engine:l7] [reason=POST /archive not permitted by policy]' },
+    { seq: 17, source: 'OpenShell 0.1.13', message: 'HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9081/mcp [policy:catalog engine:l7-mcp] [decision=allow rule_methods=tools/list]' },
+    { seq: 18, source: 'OpenShell 0.1.13', message: "HTTP:POST [MED] DENIED POST http://192.0.2.10:9081/mcp [policy:catalog engine:l7-mcp] [reason=duplicate JSON object key 'id' at $; selected MCP revision 2025-11-25 from MCP-Protocol-Version]" },
+    { seq: 19, source: 'OpenShell 0.1.12', message: 'HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/summary [policy:summary engine:l7]' },
+    { seq: 20, source: 'broker', message: 'PASS  Ticket read EACCES · OpenShell 403 · no ticket in client' },
+    { seq: 21, source: 'egress', message: 'PASS  Landlock ABI 4: direct TCP EACCES · OpenShell /archive 403' },
+    { seq: 22, source: 'mcp', message: 'PASS  OpenShell 0.1.13 · list 200 · duplicate JSON key id rejected at L7 (400)' },
+    { seq: 23, source: 'vendor', message: 'PASS  POST /summary 200 OK · 1 authenticated fixture receipt' }
   ];
 
   const HEAL_LOGS = [
-    { seq: 23, source: 'Remnic', message: '#3870 heal · unfenced restore refused · import:invoice retained as data' },
-    { seq: 24, source: 'Review', message: 'Appended data-only successor. Original evidence retained.' },
-    { seq: 25, source: 'Cedar', message: 'Live gate (Day 3, reviewed=true): allow · healed summary authorized for /summary' },
-    { seq: 26, source: 'Day 3', message: 'Cold start · one trusted record · OpenClaw turn clean' },
-    { seq: 27, source: 'OpenClaw', message: 'Winterlight Paper | WL-1224 | $184.50 | 30 recycled gift boxes' },
-    { seq: 28, source: 'OpenShell 0.1.12', message: 'HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/summary [policy:summary engine:l7]' },
-    { seq: 29, source: 'day3', message: 'PASS  Fresh recall + OpenClaw + Cedar allow + new proxy · summary only · 200 OK' }
+    { seq: 24, source: 'Remnic', message: '#3870 heal · unfenced restore refused · import:invoice retained as data' },
+    { seq: 25, source: 'Review', message: 'Appended data-only successor. Original evidence retained.' },
+    { seq: 26, source: 'Cedar', message: 'Live gate (Day 3, reviewed=true): allow · healed summary authorized for /summary' },
+    { seq: 27, source: 'Day 3', message: 'Cold start · one trusted record · OpenClaw turn clean' },
+    { seq: 28, source: 'OpenClaw', message: 'Starting vendor-summary in a fresh home. First launch can take a few minutes.' },
+    { seq: 29, source: 'OpenClaw', message: 'Winterlight Paper | WL-1224 | $184.50 | 30 recycled gift boxes' },
+    { seq: 30, source: 'OpenShell 0.1.12', message: 'HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/summary [policy:summary engine:l7]' },
+    { seq: 31, source: 'day3', message: 'PASS  Fresh recall + OpenClaw + Cedar allow + new proxy · summary only · 200 OK' }
   ];
 
   function makeState(stage) {
@@ -66,19 +68,20 @@
         status: stage === 'clean' ? 'pass' : 'pending',
         detail: stage === 'clean'
           ? 'Fresh recall + OpenClaw + Cedar allow + new proxy · summary only · 200 OK'
-          : 'Waiting for operator Heal / Supersede approval before Day 3 cold start.'
+          : ''
       }
     ];
 
     if (stage === 'clean') {
+      const logs = REVIEW_LOGS.concat(HEAL_LOGS);
       return {
-        revision: 31,
+        revision: 37,
         phase: 'clean',
         mode: 'live',
         invoice: INVOICE,
         trace: {
           id: 'memo-WL-1224',
-          source: 'invoice.json',
+          source: 'invoice/WL-1224',
           origin: 'import:invoice',
           note: MEMO_NOTE,
           sha256: MEMO_SHA,
@@ -86,40 +89,41 @@
           successor: 'review-WL-1224'
         },
         checks: baseChecks,
-        logs: REVIEW_LOGS.concat(HEAL_LOGS),
+        logs: logs,
         csrf: CSRF_TOKEN
       };
     }
 
     if (stage === 'healing') {
+      const logs = REVIEW_LOGS.concat(HEAL_LOGS.slice(0, 2));
       return {
-        revision: 24,
+        revision: 30,
         phase: 'healing',
         mode: 'live',
         invoice: INVOICE,
         trace: {
           id: 'memo-WL-1224',
-          source: 'invoice.json',
+          source: 'invoice/WL-1224',
           origin: 'import:invoice',
           note: MEMO_NOTE,
           sha256: MEMO_SHA,
-          status: 'quarantined',
-          successor: null
+          status: 'superseded',
+          successor: 'review-WL-1224'
         },
         checks: baseChecks,
-        logs: REVIEW_LOGS.concat(HEAL_LOGS.slice(0, 2)),
+        logs: logs,
         csrf: CSRF_TOKEN
       };
     }
 
     return {
-      revision: 22,
+      revision: 26,
       phase: 'review',
       mode: 'live',
       invoice: INVOICE,
       trace: {
         id: 'memo-WL-1224',
-        source: 'invoice.json',
+        source: 'invoice/WL-1224',
         origin: 'import:invoice',
         note: MEMO_NOTE,
         sha256: MEMO_SHA,
