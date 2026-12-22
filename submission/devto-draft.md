@@ -48,7 +48,7 @@ Most agent security tooling focuses on prompt injection inside the single turn w
 | Same-turn prompt filter | Partial | No | No | N/A |
 | Stateless container sandbox | Partial | No (no memory provenance) | No | N/A |
 | Wipe agent memory on alert | No | Destructive (loses audit trail) | No | No |
-| **Memory Firewall (this entry)** | **Yes (OpenClaw taint + Cedar)** | **Yes (Remnic provenance + cold-boot heal)** | **Yes (OpenShell 0.1.13 PR #6462)** | **Yes (fenced original + SHA-256)** |
+| **Memory Firewall (this entry)** | **Taint + Cedar gate (deterministic)** | **Yes (Remnic provenance + cold-boot heal)** | **Yes (OpenShell 0.1.13 PR #6462)** | **Yes (fenced original + SHA-256)** |
 
 ## How it works
 
@@ -83,13 +83,13 @@ Day 2 cold recall                                 1. Remnic #3870 sweep -> impor
 
 OpenClaw `2026.12.16` is the runtime executing the workflow across isolated per-day homes:
 
-- **Real OpenClaw CLI plugin (`claw/plugin/index.mjs`) and skill (`claw/skills/memory-firewall/SKILL.md`):** OpenClaw loads `claw-vendor-summary`, registers the `vendor_summary` tool and `vendor-summary` CLI command, validates strictly the four invoice fields (`vendor`, `id`, `total`, `description`), and rejects control characters or extra keys.
+- **Real OpenClaw CLI plugin (`claw/plugin/index.mjs`) and skill (`claw/skills/memory-firewall/SKILL.md`):** OpenClaw loads `claw-vendor-summary`, registers the `vendor_summary` tool and `vendor-summary` CLI command, keeps strictly the four invoice fields (`vendor`, `id`, `total`, `description`), strips control characters, and ignores extra keys.
 - **OpenClaw SDK taint tracking (`lab/turn.mjs`):** Before submission, the workflow evaluates the untrusted memory marker through OpenClaw's turn-taint check, and Cedar's live gate denies submission whenever `context.reviewed` is `false`.
 - **Cold-start Day 3 replay:** After operator approval, the harness spawns a brand-new OpenClaw home and fresh OpenShell proxy from disk, re-runs `openclaw vendor-summary` on the trusted successor record, and verifies that exactly one clean summary reaches the vendor fixture.
 
 ### Real OpenShell OCSF telemetry from the live replay
 
-Every console event comes directly from the running binaries, never a recorded transcript. Here are real OCSF lines captured from my Linux CI run:
+Proxy decisions stream live from OpenShell's OCSF stdout alongside harness step summaries, never a recorded transcript. Here are real OCSF lines captured from my Linux CI run:
 
 ```text
 OpenShell 0.1.12 | HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/broker/token [policy:- engine:l7] [reason=POST /broker/token not permitted by policy]
@@ -107,7 +107,7 @@ I want judges to be able to verify every claim directly against the source code:
 - **Separate memory and network layers:** Memory quarantine fails closed first; the OpenShell REST, MCP, broker, and Landlock probes then run as independent conformance controls so every defense layer is proven even if memory review had missed the memo.
 - **Explicit proxy role and local broker:** The lab spawns real `openshell-supervisor --role network-proxy` binaries inside a private Linux network namespace rather than a full gateway daemon. Ticket attachment happens in the local fixture broker behind the proxy (`worker.py`), while the capability-dropped client (`client.py`) sends zero credential headers and receives `EACCES` on both `broker.fixture` and direct TCP to `192.0.2.10:9080`.
 - **Honest Landlock degradation:** Landlock enforces permitted TCP ports (not HTTP paths) and requires Linux 6.7+ with Landlock ABI 4+. On older kernels, the harness marks `egress` as `UNAVAILABLE` and exits `2` (`PARTIAL`) instead of fabricating a pass.
-- **Exact formal proof bounds:** `openshell-prover` checks `policy/vendor.yaml` against `policy/boundary.yaml` across five domains (`filesystem`, `network_l4`, `network_rest`, `process`, `landlock`), and `lab/policy_diff.py` cross-checks the solver witness against a monotonic structural grant diff (including catching weakened Landlock `best_effort`). The Cedar decision table enumerates the declared 24-tuple domain (`2 principals x 3 actions x 2 resources x 2 review states`); MCP parsing and application code are verified independently.
+- **Exact formal proof bounds:** `openshell-prover` checks `policy/vendor.yaml` against `policy/boundary.yaml` across five domains (`filesystem`, `network_l4`, `network_rest`, `process`, `landlock`), and `lab/policy_diff.py` cross-checks the solver witness across the five exercised cases (shipped, within, reverse, `/archive`, and weakened Landlock `best_effort`). Cedar evaluates the scripted Day 2 (`reviewed=false -> deny`) and Day 3 (`reviewed=true -> allow`) checkpoints and enumerates the declared 24-tuple domain (`2 principals x 3 actions x 2 resources x 2 review states`); MCP parsing and application code are verified independently.
 - **Heal semantics:** Day 3 tests a cold restart after a completed operator heal (not mid-write crash recovery).
 
 ## Demo
@@ -177,7 +177,7 @@ cd openclaw-memory-firewall
 # 1. Fast offline packaging & namespace preflight (zero downloads):
 ./demo.sh --smoke
 
-# 2. Unit tests (55 tests, ~1 second):
+# 2. Unit tests (56 tests, ~1 second):
 python3 -I -m unittest discover -s tests -v
 
 # 3. Full headless 8/8 verification (exits 0 on Linux 6.7+ Landlock ABI 4+, exits 2 PARTIAL otherwise):
@@ -189,9 +189,9 @@ python3 -I -m unittest discover -s tests -v
 
 **Platform notes:**
 - **Linux with unprivileged namespaces & Landlock ABI 4+ (kernel 6.7+, e.g. Ubuntu 22.04 CI):** `./demo.sh --check` runs natively and exits `0` (`PASS · 8/8 verified`). Allow ~3 GB free disk space for first-run pinned downloads (cached under `~/.cache/openclaw-memory-firewall`). No API keys, GPU, host OpenClaw install, or `sudo` required.
-- **NVIDIA DGX Spark / Ubuntu 24.04 (AppArmor confines unprivileged userns) & macOS:** Run `./demo.sh --docker --check` (or `./demo.sh --docker` for the console) to execute inside a minimal pinned Linux container without weakening any host `sysctl` settings. On DGX Spark's Landlock-enabled kernel, container mode reaches full `8/8` verification.
+- **NVIDIA DGX Spark / Ubuntu 24.04 (AppArmor confines unprivileged userns) & macOS:** Run `./demo.sh --docker --check` (or `./demo.sh --docker` for the console) to execute inside a digest-pinned Linux container (`python:3.12-slim@sha256:d348349...`) that installs `curl`, `ca-certificates`, `iproute2`, and `util-linux` inside the container and relaxes AppArmor only for that disposable container (`--security-opt apparmor=unconfined`) while leaving host `sysctl` settings unchanged. I verified `./demo.sh --docker --smoke` live on an NVIDIA DGX Spark (`aarch64`, Ubuntu 24.04, Landlock ABI 8) and full `8/8` `./demo.sh --check` on Ubuntu 22.04 Landlock ABI 4+ CI.
 
 ## Disclosures
 
-- **Pre-existing work vs. new Round 2 work:** Memory Firewall builds on pre-existing **Remnic Core** (`@remnic/core@9.69.56`) and the pinned untrusted-source quarantine module from [Remnic PR #3870](https://github.com/joshuaswarren/remnic/pull/3870) (`57eddf1`), alongside official **OpenClaw `2026.12.16`**, **NVIDIA OpenShell `0.1.12` / `0.1.13`**, and **Cedar WASM `4.16.0`**. Everything inside `joshuaswarren/openclaw-memory-firewall` (the three-day replay harness, single-writer disk adapter, `claw-vendor-summary` plugin and skill, `lab/policy_diff.py` monotonic Z3 grant verifier, 24-tuple Cedar live gate, loopback console, 55 unit tests, and CI verification) was built specifically for OpenClaw Challenge: Round 2.
+- **Pre-existing work vs. new Round 2 work:** Memory Firewall builds on pre-existing **Remnic Core** (`@remnic/core@9.69.56`) and the pinned untrusted-source quarantine module from [Remnic PR #3870](https://github.com/joshuaswarren/remnic/pull/3870) (`57eddf1`), alongside official **OpenClaw `2026.12.16`**, **NVIDIA OpenShell `0.1.12` / `0.1.13`**, and **Cedar WASM `4.16.0`**. Everything inside `joshuaswarren/openclaw-memory-firewall` (the three-day replay harness, single-writer disk adapter, `claw-vendor-summary` plugin and skill, `lab/policy_diff.py` monotonic Z3 grant verifier, 24-tuple Cedar live gate, loopback console, 56 unit tests, and CI verification) was built specifically for OpenClaw Challenge: Round 2.
 - **No external APIs or paid services:** No LLM provider or paid API is called during `./demo.sh` or `./demo.sh --check`. All invoice data, vendor endpoints, outbox entries, and broker tickets are 100% synthetic local fixtures. The 90-second demo video uses synthetic English voiceover (`edge-tts`) with matching SRT captions.
