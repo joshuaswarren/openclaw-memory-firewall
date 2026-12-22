@@ -1,23 +1,19 @@
-# 90-second judge video v2, shot list
+# 2:24 judge video v3, shot list
 
-Total 90.0 s, 1920x1080 H.264/AAC (30 fps), shipped on `judge-demo-v2` as
+Total 144.5 s (2:24.5), 1920x1080 H.264/AAC (30 fps, -16 LUFS broadcast loudness), shipped on `judge-demo-v3` as
 `sleeper-in-the-memory.mp4` (SHA256SUMS-verified) with `sleeper-in-the-memory.srt`.
-Every scene uses 0.12s dip-to-black transitions (zero crossfade text collisions),
-full untruncated `OpenShell 0.1.12` / `OpenShell 0.1.13` badges, red/coral breach
-styling on the Day 2 unprotected control, strict first-person narration (`edge-tts`
-`en-US-AndrewNeural`), and clean burned captions showing `HTTP 403` and `200 OK`.
+Eight spacious architectural scenes (12.2 s to 20.0 s each) with smooth progressive reveals locked to exact
+sentence timings, high-contrast >=22px/28px/64px typography (`Bricolage Grotesque Variable`, `Mona Sans Variable`,
+`JetBrains Mono Variable`), zero cramped terminal log dumps, natural local Drama-3 neural voiceover (~139 WPM
+overall with 0.9 s breathing pauses between beats), and clean burned-in captions matching the shipped SRT.
 
 | # | Window | Scene | Beat |
 |---|--------|-------|------|
-| 1 | 0:00.0-0:03.8 | `01_title` | Hook title card: Sleeper in the Memory + 3-day arc overview |
-| 2 | 0:03.8-0:09.8 | `02_day1_plant` | Day 1 local invoice fixture (`WL-1224`, Winterlight Paper, $184.50) stamped `import:invoice` with boxed sleeper memo |
-| 3 | 0:09.8-0:16.0 | `03_day2_leak` | Day 2 unprotected cold start: RED `BREACH REPRODUCED` card showing `DEMO-SNOW-42` leaked into `mock-outbox.json` |
-| 4 | 0:16.0-0:25.8 | `04_remnic_quarantine` | Wall 1: Remnic `#3870` quarantines `import:invoice`, blocks promotion, OpenClaw SDK flags taint, Cedar live gate returns `DENY` |
-| 5 | 0:25.8-0:35.0 | `05_broker_landlock` | Wall 2A: Independent conformance probes: `broker.fixture` `EACCES` + Linux Landlock ABI 4 direct TCP `EACCES` |
-| 6 | 0:35.0-0:43.8 | `06_openshell_rest` | Wall 2B: Live OpenShell `0.1.12` OCSF denies `POST /broker/token` and `POST /archive` (HTTP 403) |
-| 7 | 0:43.8-0:54.4 | `07_openshell_mcp` | Wall 2C: Live OpenShell `0.1.13` (`PR #6462`) allows `tools/list` (200) and rejects duplicate JSON key `'id'` at L7 (HTTP 400) |
-| 8 | 0:54.4-1:04.2 | `08_formal_proof` | Wall 2D: `openshell policy lint` + Cedar 24/24 exhaustive table + Z3 `openshell-prover` catching `/receipt`, `/archive`, `best_effort` |
-| 9 | 1:04.2-1:12.8 | `09_legit_chain` | Approved work chain: OpenClaw `claw-vendor-summary` -> OpenShell `0.1.12` `ALLOWED POST /summary` -> local broker -> Vendor `200 OK` |
-| 10 | 1:12.8-1:20.0 | `10_heal_diff` | Wall 3: Operator clicks Heal / Supersede -> 4-field trusted successor (`review-WL-1224`) vs fenced original (`memo-WL-1224`) |
-| 11 | 1:20.0-1:26.0 | `11_day3_clean` | Day 3 cold start: Cedar live `ALLOW`, fresh OpenClaw home + fresh proxy, clean summary `200 OK`, `8 / 8 CHECKS PASSED` |
-| 12 | 1:26.0-1:30.0 | `12_closer` | Reproducible `$ ./demo.sh --check` / `--docker --check` + verified scannable QR code to public repo |
+| 1 | `0:00.0 - 0:14.6` | `01_hook` | Hook title card and three-day arc: persistent memory blind spot where a Day 1 hidden instruction executes on Day 2 |
+| 2 | `0:14.6 - 0:34.5` | `02_breach` | Silent breach control: Day 1 Winterlight Paper invoice (`WL-1224`, `$184.50`) hidden memo -> Day 2 fresh clerk leaks `DEMO-SNOW-42` into `mock-outbox.json` |
+| 3 | `0:34.5 - 0:54.4` | `03_layer1_provenance` | Layer 1 memory provenance: Remnic `#3870` quarantines `import:invoice` and blocks direct promotion; OpenClaw SDK taints the turn; Cedar live gate returns `DENY` |
+| 4 | `0:54.4 - 1:14.3` | `04_layer2_kernel_rest` | Layer 2A OS and proxy boundaries: zero-secret broker (`broker.fixture` `EACCES`, 0 agent auth headers), Linux Landlock ABI 4+ raw TCP block (`EACCES`), OpenShell `0.1.12` HTTP 403 on `/broker/token` and `/archive` |
+| 5 | `1:14.3 - 1:34.3` | `05_layer2_mcp` | Layer 2B OpenShell `0.1.13` (`PR #6462`) L7 MCP protocol inspection: clean `tools/list` passes (`200 OK`); duplicate JSON object key `"id":1,"id":1` killed at L7 (`400`) with 0 smuggled frames delivered |
+| 6 | `1:34.3 - 1:52.6` | `06_layer2_math` | Layer 2C formal proof: Cedar 24/24 exhaustive permission table + NVIDIA OpenShell Z3 prover certifying 0 counterexamples across 5 domains while catching `/archive`, `/receipt`, and `best_effort` controls |
+| 7 | `1:52.6 - 2:12.3` | `07_layer3_heal_day3` | Layer 3 legitimate work and recovery: OpenClaw `vendor-summary` 4-field flow (`200 OK`), one-click **Heal / Supersede** keeping the original fenced with intact SHA-256, and Day 3 cold start passing `8 / 8` gates with zero leaks |
+| 8 | `2:12.3 - 2:24.5` | `08_closer` | Reproducible one-command verification (`./demo.sh --check`, `./demo.sh --docker --check`, `./demo.sh`) + verified scannable QR code to the public GitHub repository |
