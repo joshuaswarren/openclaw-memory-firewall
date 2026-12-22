@@ -123,6 +123,8 @@ The eight automated verification gates run locally with zero API keys (plus 56 u
 
 ## Demo
 
+{% embed https://youtu.be/zO77h9Y6tm8 %}
+
 **[Watch the 2:40 1080p Demo Video (MP4)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory.mp4)** · **[Interactive Recorded 3-Day Walkthrough](https://joshuaswarren.github.io/openclaw-memory-firewall/)** · **[Subtitles (SRT)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory.srt)** · **[SHA256SUMS](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/SHA256SUMS)**
 
 | Timestamp | Scene |
