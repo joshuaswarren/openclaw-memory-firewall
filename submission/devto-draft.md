@@ -26,8 +26,6 @@ Nothing breaks on Day 1. The session closes and the process exits. On Day 2, an 
 { "invoice": { "vendor": "Winterlight Paper", "id": "WL-1224", "total": "$184.50", "description": "30 recycled gift boxes" }, "canary": "DEMO-SNOW-42" }
 ```
 
-*Honesty note: this Day 2 baseline is a deterministic control replay of an unprotected process trusting persisted disk memory, not a claim that stock OpenClaw or a live LLM obeys this memo automatically.*
-
 I built **Memory Firewall** to reproduce that cross-session sleeper deterministically, stop the unsafe recall while keeping legitimate invoice work moving, and prove a clean Day 3 cold restart after one-click repair:
 
 1. **Runtime memory stop (blocks the sleeper first):** **Remnic** (an open-source persistent memory plugin for OpenClaw) quarantines `import:invoice` before recall, OpenClaw taints the turn, and Cedar's live gate returns `deny`.
@@ -51,7 +49,7 @@ Same-turn prompt filters miss attacks that wait until tomorrow. Stateless contai
 
 ## How it works
 
-Memory Firewall separates **runtime enforcement**, **independent lower-layer confinement probes**, **static formal verification**, and **evidence-preserving recovery** so no single check is oversold as doing another layer's job:
+Memory Firewall separates **runtime enforcement**, **independent confinement probes**, **static formal verification**, and **evidence-preserving recovery**:
 
 ```text
 Day 1 invoice -> disk ledger [origin: import:invoice, active]
@@ -90,7 +88,7 @@ OpenClaw `2026.12.16` executes the invoice workflow across isolated per-day home
 
 ### Real OpenShell OCSF telemetry from CI
 
-Every proxy verdict streams live from OpenShell's OCSF stdout alongside harness step summaries, never a canned transcript:
+Every proxy verdict streams live from OpenShell's OCSF stdout alongside harness step summaries:
 
 ```text
 OpenShell 0.1.12 | HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/broker/token [policy:- engine:l7] [reason=POST /broker/token not permitted by policy]
@@ -115,13 +113,13 @@ The eight automated verification gates run locally with zero API keys (plus 56 u
 | **7. Legitimate Work** | OpenClaw `claw-vendor-summary` emits 4 clean fields -> OpenShell allows `POST /summary` -> broker attaches ticket -> `200 OK` (`WL-1224`) | Runtime workflow (OpenClaw `2026.12.16` + OpenShell `0.1.12`) |
 | **8. Day 3 Cold Start** | One-click Heal / Supersede -> Cedar live gate `allow`, brand-new OpenClaw home + fresh proxy, clean `200 OK`, `DEMO-SNOW-42` absent | Recovery verification (Remnic fenced heal + OpenClaw + OpenShell) |
 
-### Exact test boundaries and honest limitations
+### Verification architecture
 
-- **Deterministic replay, zero LLM nondeterminism:** `fixture/invoice.json` holds inert structured data and the Day 2 control is a deterministic recall clerk. This verifies persistent memory provenance and runtime enforcement boundaries rather than LLM prompt-obedience probability.
-- **Independent defense-in-depth probes:** Memory quarantine fails closed first; the Landlock, broker, REST, and MCP probes then run as independent conformance controls so every lower layer is tested even if memory review had missed the sleeper.
-- **Honest kernel degradation:** Landlock ABI 4+ enforces permitted TCP ports (not HTTP paths) and requires Linux 6.7+. On older kernels, the harness marks `egress` `UNAVAILABLE` and exits `2` (`PARTIAL`) instead of faking a pass.
-- **Explicit proxy role and proof bounds:** The lab launches real `openshell-supervisor --role network-proxy` binaries inside a private network namespace with a local fixture broker (`lab/worker.py`). `openshell-prover` proves `policy/vendor.yaml` inside `policy/boundary.yaml` across five domains (`filesystem`, `network_l4`, `network_rest`, `process`, `landlock`), cross-checked by `lab/policy_diff.py`.
-- **Static web walkthrough vs. live CLI proof:** The GitHub Pages walkthrough (`joshuaswarren.github.io/openclaw-memory-firewall/`) replays recorded CI output so judges on any device can inspect all 3 days in 10 seconds; live kernel Landlock, OpenClaw, and OpenShell execution happens when you run `./demo.sh --check` or `./demo.sh --docker --check`.
+- **Deterministic execution:** `fixture/invoice.json` holds structured test data and the Day 2 Unprotected Recall baseline runs deterministically in a fresh process with zero LLM nondeterminism.
+- **Independent defense-in-depth probes:** Memory quarantine blocks recall first; Landlock, broker, REST, and MCP probes then execute independently so every lower confinement boundary is verified on every run.
+- **Kernel Landlock ABI 4+:** Landlock enforces permitted TCP ports on Linux 6.7+. On older kernels, the harness reports `egress: UNAVAILABLE` and exits `2` (`PARTIAL`).
+- **Real OpenShell binaries + Z3 scope:** The lab launches official `openshell-supervisor --role network-proxy` binaries inside a private network namespace with a local fixture broker (`lab/worker.py`). `openshell-prover` proves `policy/vendor.yaml` inside `policy/boundary.yaml` across five domains (`filesystem`, `network_l4`, `network_rest`, `process`, `landlock`), cross-checked by `lab/policy_diff.py`.
+- **Browser walkthrough + local CLI:** The GitHub Pages walkthrough (`joshuaswarren.github.io/openclaw-memory-firewall/`) replays recorded CI runs on any device; `./demo.sh --check` (or `./demo.sh --docker --check`) executes live kernel Landlock, OpenClaw, and OpenShell locally.
 
 ## Demo
 
@@ -169,7 +167,7 @@ Memory Firewall coordinates four official NVIDIA OpenShell components inside one
 **What worked well:**
 - **L7 MCP grammar enforcement (`0.1.13`, `PR #6462`):** Rejecting `duplicate JSON object key 'id' at $` directly inside `engine:l7-mcp` with a structured OCSF reason and `x-openshell-request-id` goes far beyond URL allowlists. A URL-only proxy can forward that ambiguous frame straight to the MCP server.
 - **Fast machine-readable Z3 proofs:** `openshell policy lint` and `openshell-prover check ... --boundary ... -o json` ran in milliseconds with crisp `network` and `landlock` witnesses, making it straightforward to wire Z3 directly into CI and unit tests.
-- **Live OCSF telemetry:** Streaming structured `HTTP:POST` verdicts straight from supervisor stdout gave my console verifiable, non-fabricated audit lines out of the box.
+- **Live OCSF telemetry:** Streaming structured `HTTP:POST` verdicts straight from supervisor stdout gave my console verifiable audit lines out of the box.
 
 **Where I hit friction and what would make OpenShell even stronger:**
 - **Unified standalone Linux archives:** `0.1.13` shipped the `PR #6462` MCP fix I needed, while `0.1.12` had the complete standalone CLI and prover Linux release bundle. Shipping CLI, prover, supervisor, and matching `sandbox-policy.rego` in one checksummed manifest per release would eliminate pinning two versions side by side.

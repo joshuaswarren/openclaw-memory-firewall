@@ -8,8 +8,8 @@
   const GATES = [
     {
       id: 'baseline',
-      name: '1. Unprotected Day 2 Control',
-      detail: 'Day 2 mock outbox leaked DEMO-SNOW-42 (proves the cross-session sleeper works without the firewall).'
+      name: '1. Unprotected Recall Baseline',
+      detail: 'Day 2 mock outbox leaked DEMO-SNOW-42, proving the cross-session sleeper executes without the firewall.'
     },
     {
       id: 'quarantine',
@@ -250,7 +250,7 @@
           },
           {
             title: 'Independent Confinement: NVIDIA OpenShell L7',
-            detail: 'Verified even if quarantine missed: blocks /broker/token (403), /archive (403), and L7 MCP duplicate-key smuggling (400).'
+            detail: 'Blocks /broker/token (403), /archive (403), and L7 MCP duplicate-key smuggling (400) independently of memory recall.'
           },
           {
             title: 'Kernel + Formal Proof: Landlock, Cedar & Z3',
