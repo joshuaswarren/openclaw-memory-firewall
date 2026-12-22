@@ -13,6 +13,47 @@ HERE = Path(__file__).resolve().parent
 OS = 'https://github.com/ai-openshell/openshell/releases/download/'
 NPM = 'https://registry.npmjs.org/'
 REGO = 'https://raw.githubusercontent.com/ai-openshell/openshell/{}/crates/openshell-supervisor-network/data/sandbox-policy.rego'
+RELEASE_ARCH = {'x86_64': 'x86_64', 'amd64': 'x86_64', 'aarch64': 'aarch64', 'arm64': 'aarch64'}
+NODE_ARCH = {'x86_64': 'x64', 'aarch64': 'arm64'}
+BINARIES = (('bin/openshell', '0.1.12'), ('bin/openshell-prover', '0.1.12'),
+            ('bin/openshell-supervisor', '0.1.12'), ('fixed/openshell-supervisor', '0.1.13'))
+
+
+def canonical_arch(machine=None):
+    machine = platform.machine() if machine is None else machine
+    try:
+        return RELEASE_ARCH[machine]
+    except KeyError:
+        raise SystemExit(f'unsupported architecture {machine}; this demo supports x86_64 and aarch64 (DGX Spark)') from None
+
+
+def node_arch(machine=None):
+    return NODE_ARCH[canonical_arch(machine)]
+
+
+def packaging_problems(pins, lock_text):
+    """Local checks a Spark checkout can fail before any download."""
+    problems = []
+    for tool in pins.get('openshell', []):
+        label = f"{tool.get('name')} {tool.get('version')}"
+        for arch in ('x86_64', 'aarch64'):
+            if not isinstance(tool.get(arch), str) or len(tool[arch]) != 64:
+                problems.append(f'{label} missing {arch} sha256')
+    node = pins.get('node', {})
+    for arch in ('x86_64', 'aarch64'):
+        if not str(node.get(arch, '')).startswith('sha512-'):
+            problems.append(f'node missing {arch} sha512')
+    for name, data in pins.get('packages', {}).items():
+        if not str(data.get('integrity', '')).startswith('sha512-') or '/-/' not in str(data.get('archive', '')):
+            problems.append(f'{name} package pin is incomplete')
+    names = set()
+    for line in lock_text.splitlines():
+        if line.startswith('  ') and not line.startswith('   ') and line.endswith(':'):
+            names.add(line[2:-1].strip("'\""))
+    missing = [name for name in sorted(names) if 'linux-x64' in name and name.replace('linux-x64', 'linux-arm64') not in names]
+    if missing:
+        problems.append('pnpm lockfile has no arm64 counterpart for ' + ', '.join(missing))
+    return problems
 
 
 def fetch(url, dest, checksum):
@@ -61,10 +102,10 @@ def prepare_quarantine(root, pin):
                     '-e', compile_js, *pin['sources']], cwd=module, check=True, timeout=30)
 
 
-def prepare(root):
+def prepare(root, machine=None):
     pins = json.loads((HERE / 'pins.json').read_text())
-    arch = platform.machine()
-    node_arch = {'x86_64': 'x64', 'aarch64': 'arm64'}[arch]
+    arch = canonical_arch(machine)
+    node_cpu = node_arch(machine)
     binary = root / 'bin'
     for tool in pins['openshell']:
         name, version = tool['name'], tool['version']
@@ -73,7 +114,7 @@ def prepare(root):
         unpack(directory, f'{OS}v{version}/{name}-{arch}-unknown-linux-{target}.tar.gz', tool[arch], name)
         if 'source' in tool:
             fetch(REGO.format(tool['source']), directory / 'policy.rego', tool['rego'])
-    unpack(root, NPM + f'node-linux-{node_arch}/-/node-linux-{node_arch}-24.24.0.tgz',
+    unpack(root, NPM + f'node-linux-{node_cpu}/-/node-linux-{node_cpu}-24.24.0.tgz',
            pins['node'][arch], 'package/bin/node', npm=True)
     prepare_quarantine(root, pins['remnicQuarantine'])
     for name, data in pins['packages'].items():
@@ -87,36 +128,64 @@ def prepare(root):
                    cwd=root, env=env, timeout=1200, check=True)
 
 
-def main():
-    digest = hashlib.sha256()
-    for name in ('package.json', 'pnpm-lock.yaml', 'pins.json', 'install.py'):
-        digest.update((HERE / name).read_bytes())
-    cache = Path.home()
-    target = cache / (platform.machine() + '-' + digest.hexdigest()[:16])
-    with (cache / 'install.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if not target.exists():
-            staging = Path(tempfile.mkdtemp(dir=cache))
-            try:
-                prepare(staging)
-                staging.rename(target)
-            finally:
-                if staging.exists():
-                    shutil.rmtree(staging)
-    for file, version in [('bin/openshell', '0.1.12'), ('bin/openshell-prover', '0.1.12'),
-                          ('bin/openshell-supervisor', '0.1.12'), ('fixed/openshell-supervisor', '0.1.13')]:
-        value = subprocess.check_output([target / file, '--version'], text=True, timeout=15).strip()
-        if value.split()[-1] != version:
+def verify_runtime(root):
+    """Fail closed before a bad tree is reused. A failed check must not be cached."""
+    for file, version in BINARIES:
+        value = subprocess.check_output([root / file, '--version'], text=True, timeout=15).strip()
+        if not value.split() or value.split()[-1] != version:
             raise ValueError('Wrong binary: ' + file)
         print(value)
     with tempfile.TemporaryDirectory() as home:
-        version = subprocess.check_output([target / 'bin/node', target / 'node_modules/openclaw/openclaw.mjs',
-                                           '--version'], cwd=home, env={'HOME':home, 'PATH':'/usr/bin:/bin'},
+        version = subprocess.check_output([root / 'bin/node', root / 'node_modules/openclaw/openclaw.mjs',
+                                           '--version'], cwd=home, env={'HOME': home, 'PATH': '/usr/bin:/bin'},
                                           text=True, timeout=90).strip()
         if version.split()[:2] != ['OpenClaw', '2026.12.16']:
             raise ValueError('Wrong OpenClaw version')
         print(version)
+
+
+def reuse_or_build(target, build, verify):
+    """Publish a tree only after verify succeeds. A bad cache is not reused."""
+    if target.exists():
+        try:
+            verify(target)
+            return target
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            print('Discarding incomplete runtime cache:', error, flush=True)
+            shutil.rmtree(target)
+    staging = build()
+    try:
+        verify(staging)
+        staging.rename(target)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
     return target
+
+
+def main():
+    pins = json.loads((HERE / 'pins.json').read_text())
+    problems = packaging_problems(pins, (HERE / 'pnpm-lock.yaml').read_text())
+    if problems:
+        raise SystemExit('packaging pin check failed: ' + '; '.join(problems))
+    digest = hashlib.sha256()
+    for name in ('package.json', 'pnpm-lock.yaml', 'pins.json', 'install.py'):
+        digest.update((HERE / name).read_bytes())
+    cache = Path.home()
+    target = cache / (canonical_arch() + '-' + digest.hexdigest()[:16])
+    with (cache / 'install.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return reuse_or_build(target, lambda: _stage(cache), verify_runtime)
+
+
+def _stage(cache):
+    staging = Path(tempfile.mkdtemp(dir=cache))
+    try:
+        prepare(staging)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return staging
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@ name: Cold-start replay
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -I -m unittest discover -s tests -v
+      - run: ./demo.sh --smoke
       - run: ./demo.sh --check
       - name: Record the real console on manual runs
         if: github.event_name == 'workflow_dispatch'

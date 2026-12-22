@@ -3,8 +3,8 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 umask 077
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-if [[ $(uname -s) != Linux || $EUID == 0 ]]; then
-  echo 'Run on Linux as a normal user, not root.' >&2
+if [[ $(uname -s) != Linux ]]; then
+  echo 'Run on Linux. Host root is refused; a container already running as root is allowed.' >&2
   exit 1
 fi
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/openclaw-memory-firewall
