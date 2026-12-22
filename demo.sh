@@ -36,8 +36,9 @@ run_docker() {
     --security-opt apparmor=unconfined \
     -p "127.0.0.1:${port}:${port}" \
     -v "$PWD:/app:ro" -v "$cache:/cache" -w /app \
-    -e HOME=/cache -e LANG=C.UTF-8 \
-    python:3.12-slim bash -lc '
+    -e HOME=/cache -e LANG=C.UTF-8 -e DEBIAN_FRONTEND=noninteractive \
+    python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 bash -lc '
+      set -euo pipefail
       apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates iproute2 util-linux >/dev/null
       exec python3 -I -u lab/start.py "$@"
     ' _ "${args[@]}"

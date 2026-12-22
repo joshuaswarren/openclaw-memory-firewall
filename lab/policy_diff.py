@@ -111,6 +111,8 @@ def _mapping(rows, index, indent):
         if not sep or not key.strip():
             raise ValueError(f'line {number}: expected key: value')
         key = key.strip()
+        if key in result:
+            raise ValueError(f'line {number}: duplicate key {key!r}')
         index += 1
         if value.strip():
             result[key] = _inline(value)
@@ -184,11 +186,24 @@ def grants(policy: dict) -> set[tuple]:
     """
     out: set[tuple] = set()
     filesystem = policy.get('filesystem_policy') or {}
+    unknown_fs = set(filesystem) - {'read_only', 'read_write'}
+    if unknown_fs:
+        raise ValueError(f'unsupported filesystem_policy fields: {sorted(unknown_fs)}')
     for key in ('read_only', 'read_write'):
         for path in filesystem.get(key) or []:
             out.add(('filesystem', key, str(path)))
+    landlock = policy.get('landlock') or {}
+    unknown_ll = set(landlock) - {'compatibility'}
+    if unknown_ll:
+        raise ValueError(f'unsupported landlock fields: {sorted(unknown_ll)}')
     for network in (policy.get('network_policies') or {}).values():
+        unknown_net = set(network or {}) - {'name', 'endpoints'}
+        if unknown_net:
+            raise ValueError(f'unsupported network_policy fields: {sorted(unknown_net)}')
         for endpoint in (network or {}).get('endpoints') or []:
+            unknown_ep = set(endpoint) - {'host', 'port', 'protocol', 'path', 'enforcement', 'rules'}
+            if unknown_ep:
+                raise ValueError(f'unsupported endpoint fields: {sorted(unknown_ep)}')
             host = str(endpoint.get('host'))
             port = int(endpoint.get('port'))
             protocol = str(endpoint.get('protocol'))
@@ -196,7 +211,13 @@ def grants(policy: dict) -> set[tuple]:
             if endpoint.get('path'):
                 out.add(('network_rest', host, port, protocol, '', str(endpoint['path'])))
             for rule in endpoint.get('rules') or []:
+                unknown_rule = set(rule) - {'allow'}
+                if unknown_rule:
+                    raise ValueError(f'unsupported rule fields: {sorted(unknown_rule)}')
                 allow = rule.get('allow') or {}
+                unknown_allow = set(allow) - {'method', 'path'}
+                if unknown_allow:
+                    raise ValueError(f'unsupported allow fields: {sorted(unknown_allow)}')
                 out.add(('network_rest', host, port, protocol,
                          str(allow.get('method', '')), str(allow.get('path', ''))))
     known = {'version', 'filesystem_policy', 'landlock', 'network_policies'}

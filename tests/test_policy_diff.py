@@ -56,6 +56,14 @@ class ParseTest(unittest.TestCase):
             policy_diff.parse_policy('  key: value\nflat: nope\n')
         with self.assertRaises(ValueError):
             policy_diff.parse_policy('- scalar\n- list\n')
+        with self.assertRaisesRegex(ValueError, 'duplicate key'):
+            policy_diff.parse_policy('version: 1\nversion: 2\n')
+
+    def test_rejects_unknown_nested_policy_fields(self):
+        bad = policy_diff.parse_policy(VENDOR)
+        bad['filesystem_policy']['exec_only'] = ['/bin']
+        with self.assertRaisesRegex(ValueError, 'unsupported filesystem_policy'):
+            policy_diff.grants(bad)
 
 
 class GrantDiffTest(unittest.TestCase):

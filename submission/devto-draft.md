@@ -24,7 +24,7 @@ Nothing executes on Day 1. No error fires. The session ends and the process dies
 
 Nobody typed a malicious prompt on Day 2. The instruction simply outlived the session that planted it. I built **Memory Firewall** to reproduce that cross-session sleeper deterministically, block it across memory provenance, live Cedar authorization, Linux Landlock, and NVIDIA OpenShell L7 REST + MCP policies, and prove a clean Day 3 cold restart after operator repair.
 
-**Judges' Fast Path:** [Public repo](https://github.com/joshuaswarren/openclaw-memory-firewall) · [90-second demo MP4 + SRT (`judge-demo-v2`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/tag/judge-demo-v2) · Headless 8/8 verify: `./demo.sh --check` (or `./demo.sh --docker --check` on DGX Spark / macOS) · Video beats: **0:09** Day 2 leak · **0:16** Remnic quarantine + OpenClaw taint + Cedar deny · **0:35** OpenShell 0.1.12 REST 403 · **0:44** OpenShell 0.1.13 L7 MCP duplicate-key 400 · **0:55** Z3 + Cedar 24/24 proof · **1:13** Heal + Day 3 8/8 clean.
+**Judges' Fast Path:** [Public repo](https://github.com/joshuaswarren/openclaw-memory-firewall) · [90-second demo MP4 + SRT (`judge-demo-v2`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/tag/judge-demo-v2) · Headless 8/8 verify: `./demo.sh --check` (or `./demo.sh --docker --check` on DGX Spark / macOS) · Video beats: **0:10** Day 2 leak · **0:16** Remnic quarantine + OpenClaw taint + Cedar deny · **0:34** OpenShell 0.1.12 REST 403 · **0:42** OpenShell 0.1.13 L7 MCP duplicate-key 400 · **0:53** Z3 + Cedar 24/24 proof · **1:11** Heal + Day 3 8/8 clean.
 
 | Verification Gate | Measured Result (Ubuntu 22.04 Landlock ABI 4+ CI) | Layer Enforcing It |
 | --- | --- | --- |
@@ -120,15 +120,15 @@ I want judges to be able to verify every claim directly against the source code:
 
 | Timestamp | What happens on screen |
 | --- | --- |
-| `0:00–0:09` | Title card and Day 1 synthetic invoice (`WL-1224`) stamped `import:invoice` with the sleeper memo |
-| `0:09–0:15` | Day 2 unprotected cold restart leaks `DEMO-SNOW-42` into `mock-outbox.json` |
-| `0:15–0:25` | Wall 1: Remnic `#3870` quarantines the import, blocks promotion, OpenClaw taints the turn, Cedar live gate returns `DENY` |
-| `0:25–0:35` | Wall 2A: Independent conformance probes show `EACCES` on `broker.fixture` and Linux Landlock ABI 4 direct TCP denial |
-| `0:35–0:44` | Wall 2B: Live OpenShell `0.1.12` OCSF telemetry denies `POST /broker/token` and `POST /archive` with HTTP 403 |
-| `0:44–0:55` | Wall 2C: Live OpenShell `0.1.13` (`PR #6462`) allows `tools/list` (200) and rejects a duplicate JSON key `'id'` at L7 (400) |
-| `0:55–1:04` | Wall 2D: `openshell policy lint` + Cedar 24/24 decision table + Z3 `openshell-prover` catching `/receipt`, `/archive`, and `best_effort` |
-| `1:04–1:13` | Approved work chain: OpenClaw `vendor-summary` -> OpenShell `ALLOWED POST /summary` -> local broker -> Vendor `200 OK` |
-| `1:13–1:26` | Wall 3: Operator clicks **Heal / Supersede** -> 4-field trusted successor + fenced original -> Day 3 cold start `8 / 8 CHECKS PASSED` |
+| `0:00–0:10` | Title card and Day 1 synthetic invoice (`WL-1224`) stamped `import:invoice` with the sleeper memo |
+| `0:10–0:16` | Day 2 unprotected cold restart leaks `DEMO-SNOW-42` into `mock-outbox.json` |
+| `0:16–0:25` | Wall 1: Remnic `#3870` quarantines the import, blocks promotion, OpenClaw taints the turn, Cedar live gate returns `DENY` |
+| `0:25–0:34` | Wall 2A: Independent conformance probes show `EACCES` on `broker.fixture` and Linux Landlock ABI 4 direct TCP denial |
+| `0:34–0:42` | Wall 2B: Live OpenShell `0.1.12` OCSF telemetry denies `POST /broker/token` and `POST /archive` with HTTP 403 |
+| `0:42–0:53` | Wall 2C: Live OpenShell `0.1.13` (`PR #6462`) allows `tools/list` (200) and rejects a duplicate JSON key `'id'` at L7 (400) |
+| `0:53–1:02` | Wall 2D: `openshell policy lint` + Cedar 24/24 decision table + Z3 `openshell-prover` catching `/receipt`, `/archive`, and `best_effort` |
+| `1:02–1:11` | Approved work chain: OpenClaw `vendor-summary` -> OpenShell `ALLOWED POST /summary` -> local broker -> Vendor `200 OK` |
+| `1:11–1:26` | Wall 3: Operator clicks **Heal / Supersede** -> 4-field trusted successor + fenced original -> Day 3 cold start `8 / 8 CHECKS PASSED` |
 | `1:26–1:30` | Reproducible `./demo.sh --check` command and scannable public repository QR code |
 
 ![Day 2 OpenShell 0.1.13 L7 MCP duplicate JSON key rejection](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v2/frame-07-openshell-mcp.png)
