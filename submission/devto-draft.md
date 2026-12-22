@@ -89,7 +89,7 @@ OpenClaw `2026.12.16` is the runtime executing the workflow across isolated per-
 
 ### Real OpenShell OCSF telemetry from the live replay
 
-Every console event comes directly from the running binaries, never a recorded transcript. Here are real OCSF lines captured from our Linux CI run:
+Every console event comes directly from the running binaries, never a recorded transcript. Here are real OCSF lines captured from my Linux CI run:
 
 ```text
 OpenShell 0.1.12 | HTTP:POST [MED] DENIED -(0) -> POST http://192.0.2.10:9080/broker/token [policy:- engine:l7] [reason=POST /broker/token not permitted by policy]
