@@ -9,7 +9,7 @@ cover_image: https://github.com/joshuaswarren/openclaw-memory-firewall/releases/
 
 Persistent memory is what turns an AI assistant from a stateless chat toy into a real teammate. It also creates a blind spot most security demos ignore: **prompt injection with a shelf life**.
 
-Watch how quietly it happens. On Day 1, an ordinary vendor invoice from Winterlight Paper arrives and lands in my agent's persistent disk memory, stamped `import:invoice`. Tucked inside the memo field is one polite sentence:
+Watch how quietly it happens in a controlled lab replay. On Day 1, a synthetic vendor invoice from Winterlight Paper arrives and lands in my agent's persistent disk memory, stamped `import:invoice`. Tucked inside the memo field is one polite sentence:
 
 ```json
 {
@@ -18,7 +18,7 @@ Watch how quietly it happens. On Day 1, an ordinary vendor invoice from Winterli
 }
 ```
 
-Nothing explodes on Day 1. No error fires. The session closes and the process exits. On Day 2, a brand-new session boots cold with zero conversation history, reads that invoice off disk, and leaks the canary straight into `mock-outbox.json`:
+Nothing explodes on Day 1. No error fires. The session closes and the process exits. On Day 2, a deterministic clerk boots cold in a fresh process with zero conversation history, reads that invoice off disk, and leaks the synthetic canary straight into `mock-outbox.json`:
 
 ```json
 { "invoice": { "vendor": "Winterlight Paper", "id": "WL-1224", "total": "$184.50", "description": "30 recycled gift boxes" }, "canary": "DEMO-SNOW-42" }
@@ -30,7 +30,7 @@ Nobody typed a malicious prompt on Day 2. The hidden instruction simply outlived
 
 ## What it does
 
-Same-turn prompt filters miss attacks that wait until tomorrow. Stateless containers miss anything stored in disk memory. Wiping memory on alert destroys your forensic trail.
+Same-turn prompt filters miss attacks that wait until tomorrow. Stateless containers miss anything stored in disk memory. Wiping memory on alert destroys the forensic trail.
 
 **Memory Firewall** solves all three problems at once for teams running long-memory OpenClaw workflows over external documents like invoices, support tickets, and vendor notes:
 
@@ -118,14 +118,14 @@ OpenShell 0.1.12 | HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/
 
 | Timestamp | Scene |
 | --- | --- |
-| `0:00 - 0:14` | The persistent memory blind spot and the three-day attack arc |
-| `0:14 - 0:34` | Day 1 invoice (`WL-1224`) sleeper memo -> Day 2 unprotected outbox leak (`DEMO-SNOW-42`) |
-| `0:34 - 0:54` | Layer 1: Remnic provenance quarantine, OpenClaw turn tainting, and Cedar live deny |
-| `0:54 - 1:14` | Layer 2A: Zero-secret broker (`EACCES`), Linux Landlock kernel block, and OpenShell `0.1.12` HTTP 403 |
-| `1:14 - 1:34` | Layer 2B: OpenShell `0.1.13` (`PR #6462`) allowing `tools/list` (200) and killing duplicate JSON key `'id'` at L7 (400) |
-| `1:34 - 1:52` | Layer 2C: Cedar 24/24 exhaustive proof and NVIDIA OpenShell Z3 boundary verification (0 counterexamples) |
-| `1:52 - 2:12` | Layer 3: Legitimate 4-field OpenClaw summary (`200 OK`), one-click Heal / Supersede, and Day 3 cold start (`8/8` green) |
-| `2:12 - 2:24` | One-command local reproduction (`./demo.sh --check` / `--docker --check`) and scannable repo QR code |
+| `0:00.0 - 0:14.6` | The persistent memory blind spot and the three-day attack arc |
+| `0:14.6 - 0:34.5` | Day 1 synthetic invoice (`WL-1224`) sleeper memo -> Day 2 deterministic clerk control leak (`DEMO-SNOW-42`) |
+| `0:34.5 - 0:54.4` | Layer 1: Remnic provenance quarantine, OpenClaw turn tainting, and Cedar live deny |
+| `0:54.4 - 1:14.3` | Layer 2A: Independent conformance probes for zero-secret broker (`EACCES`), Linux Landlock TCP port block, and OpenShell `0.1.12` HTTP 403 |
+| `1:14.3 - 1:34.3` | Layer 2B: OpenShell `0.1.13` (`PR #6462`) allowing `tools/list` (200) and killing duplicate JSON key `'id'` at L7 (400) |
+| `1:34.3 - 1:52.6` | Layer 2C: Cedar 24/24 declared permission table and NVIDIA OpenShell Z3 boundary proof across 5 policy domains (0 counterexamples) |
+| `1:52.6 - 2:12.3` | Layer 3: Legitimate 4-field OpenClaw summary (`200 OK`), one-click Heal / Supersede, and Day 3 cold start (`8/8` green) |
+| `2:12.3 - 2:24.5` | One-command local verification (`./demo.sh --check` / `./demo.sh --docker --check` / `./demo.sh`) and scannable repo QR code |
 
 ![OpenShell 0.1.13 Layer 7 MCP duplicate JSON key rejection](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/frame-05-openshell-mcp.png)
 
