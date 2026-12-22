@@ -2,7 +2,7 @@
 title: "Memory Firewall: I Poisoned My Agent's Memory on Day 1 and Stopped It Cold on Day 2"
 published: false
 tags: openclawchallenge, devchallenge, openshell, security
-cover_image: https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory-cover.png
+cover_image: https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory-cover.png
 ---
 
 *This is a submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16).*
@@ -30,7 +30,7 @@ Nobody typed a malicious prompt on Day 2. The hidden instruction simply outlived
 2. **Three walls DENY:** **Remnic** (an open-source persistent memory plugin for OpenClaw, using quarantine PR `#3870`) blocks untrusted recall + OpenClaw taints the turn + Cedar live gate `deny` -> Linux Landlock kernel TCP block (`EACCES`) + OpenShell `0.1.12` REST `403` + OpenShell `0.1.13` L7 MCP duplicate-key `400` -> Z3 formal proof (`0` counterexamples across 5 domains while catching all 3 negative controls: `/receipt`, `/archive`, and weakened Landlock `best_effort`).
 3. **One-click Heal -> Day 3 `200 OK`:** Operator approves only the four clean invoice fields, keeps the original memo fenced with its SHA-256 intact, and Day 3 boots cold with `8/8` gates green and zero leak.
 
-**Try It in 10 Seconds (Zero Install):** **[Open the Interactive 3-Day Attack Walkthrough](https://joshuaswarren.github.io/openclaw-memory-firewall/)** (works on macOS, Windows, or mobile; compare Stock OpenClaw vs. Memory Firewall, trigger 1-click Heal, and inspect raw CI logs) · **[Watch the 2:24 Demo Video (`judge-demo-v3`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.mp4)** · **[Public Repo](https://github.com/joshuaswarren/openclaw-memory-firewall)** · Headless 8/8 verify: `./demo.sh --check` (or `./demo.sh --docker --check` on DGX Spark / macOS).
+**Try It in 10 Seconds (Zero Install):** **[Open the Interactive 3-Day Attack Walkthrough](https://joshuaswarren.github.io/openclaw-memory-firewall/)** (works on macOS, Windows, or mobile; compare Stock OpenClaw vs. Memory Firewall, trigger 1-click Heal, and inspect raw CI logs) · **[Watch the 2:40 Demo Video (`judge-demo-v4`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory.mp4)** · **[Public Repo](https://github.com/joshuaswarren/openclaw-memory-firewall)** · Headless 8/8 verify: `./demo.sh --check` (or `./demo.sh --docker --check` on DGX Spark / macOS).
 
 ## What it does
 
@@ -120,22 +120,25 @@ The eight automated verification gates run locally with zero API keys (plus 56 u
 {% embed https://youtu.be/YOUR_VIDEO_ID %}
 -->
 
-**[Watch the 2:24 1080p Demo Video (MP4)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.mp4)** · **[Subtitles (SRT)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.srt)** · **[SHA256SUMS](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/SHA256SUMS)**
+**[Watch the 2:40 1080p Demo Video (MP4)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory.mp4)** · **[Subtitles (SRT)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory.srt)** · **[SHA256SUMS](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/SHA256SUMS)**
 
 | Timestamp | Scene |
 | --- | --- |
-| `0:00.0 - 0:14.6` | The persistent memory blind spot and the three-day attack arc |
-| `0:14.6 - 0:34.5` | Day 1 synthetic invoice (`WL-1224`) sleeper memo -> Day 2 deterministic clerk control leak (`DEMO-SNOW-42`) |
-| `0:34.5 - 0:54.4` | Layer 1: Remnic provenance quarantine, OpenClaw turn tainting, and Cedar live deny |
-| `0:54.4 - 1:14.3` | Layer 2A: Independent conformance probes for zero-secret broker (`EACCES`), Linux Landlock TCP port block, and OpenShell `0.1.12` HTTP 403 |
-| `1:14.3 - 1:34.3` | Layer 2B: OpenShell `0.1.13` (`PR #6462`) allowing `tools/list` (200) and killing duplicate JSON key `'id'` at L7 (400) |
-| `1:34.3 - 1:52.6` | Layer 2C: Cedar 24/24 declared permission table and NVIDIA OpenShell Z3 boundary proof across 5 policy domains (0 counterexamples) |
-| `1:52.6 - 2:12.3` | Layer 3: Legitimate 4-field OpenClaw summary (`200 OK`), one-click Heal / Supersede, and Day 3 cold start (`8/8` green) |
-| `2:12.3 - 2:24.5` | One-command local verification (`./demo.sh --check` / `./demo.sh --docker --check` / `./demo.sh`) and scannable repo QR code |
+| `0:00.0 - 0:21.3` | OpenClaw persistent memory blind spot, three-day arc, and plain-English Remnic intro |
+| `0:21.3 - 0:39.6` | Day 1 synthetic invoice (`WL-1224`) sleeper memo -> Day 2 deterministic clerk control leak (`DEMO-SNOW-42`) |
+| `0:39.6 - 1:05.7` | Inside OpenClaw: real `openclaw.json` plugin wiring, Remnic memory hook, SDK turn tainting before prompt build, and OpenShell sandbox containment |
+| `1:05.7 - 1:19.8` | Layer 1: Remnic provenance quarantine, OpenClaw turn tainting, and Cedar live deny |
+| `1:19.8 - 1:37.2` | Layer 2A: Independent conformance probes for zero-secret broker (`EACCES`), Linux Landlock TCP port block, and OpenShell `0.1.12` HTTP 403 |
+| `1:37.2 - 1:54.1` | Layer 2B: OpenShell `0.1.13` (`PR #6462`) allowing `tools/list` (200) and killing duplicate JSON key `'id'` at L7 (400) |
+| `1:54.1 - 2:09.8` | Layer 2C: Cedar 24/24 declared permission table and NVIDIA OpenShell Z3 boundary proof across 5 policy domains (0 counterexamples) |
+| `2:09.8 - 2:26.4` | Layer 3: Legitimate 4-field OpenClaw summary (`200 OK`), one-click Heal / Supersede, and Day 3 cold start (`8/8` green) |
+| `2:26.4 - 2:40.0` | Live 3-Day Attack browser demo (`joshuaswarren.github.io/openclaw-memory-firewall`), one-command CLI (`./demo.sh --check` / `./demo.sh --docker --check`), and scannable QR code |
 
-![OpenShell 0.1.13 Layer 7 MCP duplicate JSON key rejection](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/frame-05-openshell-mcp.png)
+![Inside OpenClaw 2026.12.16 plugin registration, Remnic hook, and Day 2 session trace](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/frame-03-openclaw-wiring.png)
 
-![One-click Heal and Day 3 cold start with 8/8 gates green](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/frame-07-day3-clean.png)
+![OpenShell 0.1.13 Layer 7 MCP duplicate JSON key rejection](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/frame-06-openshell-mcp.png)
+
+![One-click Heal and Day 3 cold start with 8/8 gates green](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/frame-08-day3-clean.png)
 
 ## Track
 
@@ -196,4 +199,4 @@ python3 -I -m unittest discover -s tests -v
 ## Disclosures
 
 - **Pre-existing work vs. new Round 2 work:** Memory Firewall builds on pre-existing **Remnic Core** (`@remnic/core@9.69.56`) and the pinned untrusted-source quarantine module from [Remnic PR #3870](https://github.com/joshuaswarren/remnic/pull/3870) (`57eddf1`), alongside official **OpenClaw `2026.12.16`**, **NVIDIA OpenShell `0.1.12` / `0.1.13`**, and **Cedar WASM `4.16.0`**. Everything inside `joshuaswarren/openclaw-memory-firewall` (the three-day replay harness, single-writer disk adapter, `claw-vendor-summary` plugin and skill, `lab/policy_diff.py` monotonic Z3 grant verifier, 24-tuple Cedar live gate, loopback console, 56 unit tests, and CI verification) was built specifically for OpenClaw Challenge: Round 2.
-- **No external APIs or paid services:** No LLM provider or paid API is called during `./demo.sh` or `./demo.sh --check`. All invoice data, vendor endpoints, outbox entries, and broker tickets are synthetic local fixtures. The 2:24 demo video uses locally synthesized English narration generated on an NVIDIA DGX Spark with matching SRT captions.
+- **No external APIs or paid services:** No LLM provider or paid API is called during `./demo.sh` or `./demo.sh --check`. All invoice data, vendor endpoints, outbox entries, and broker tickets are synthetic local fixtures. The 2:40 demo video uses locally synthesized English narration generated on an NVIDIA DGX Spark with matching SRT captions.
