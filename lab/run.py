@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 
+import policy_diff
 from client import abi, require
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,25 +24,19 @@ def environment(home):
     return {'HOME': str(home), 'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin'}
 
 
+def lint_policies(runtime, home):
+    """Validate all three shipped OpenShell policies offline via bin/openshell."""
+    names = ('vendor.yaml', 'boundary.yaml', 'catalog.yaml')
+    for name in names:
+        process = subprocess.run([runtime / 'bin/openshell', 'policy', 'lint', ROOT / 'policy' / name],
+                                 env=environment(home), cwd=home, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, timeout=30)
+        require(process.returncode == 0, f'openshell policy lint failed for {name}: {process.stdout.strip()}')
+    return list(names)
+
+
 def prove(runtime, home):
-    policy = ROOT / 'policy/vendor.yaml'
-    boundary = ROOT / 'policy/boundary.yaml'
-    control = home / 'control.yaml'
-    control.write_text(policy.read_text().replace('/summary', '/archive'))
-    for candidate, expected in [(policy, 0), (control, 1)]:
-        process = subprocess.run([runtime / 'bin/openshell-prover', 'check', candidate,
-                                  '--boundary', boundary, '-o', 'json'], env=environment(home), cwd=home,
-                                 stdout=subprocess.PIPE, timeout=45)
-        result = json.loads(process.stdout)
-        require(process.returncode == result['exit_code'] == expected, 'unexpected Z3 exit code')
-        require(set(result['coverage']['domains']) ==
-                {'filesystem', 'network_l4', 'network_rest', 'process', 'landlock'}, 'proof scope changed')
-        if expected == 0:
-            require(result['result'] == 'within_boundary' and result['counterexample'] is None,
-                    'candidate not within boundary')
-        else:
-            require(result['result'] == 'exceeds_boundary' and result['counterexample']['path'] == '/archive',
-                    'negative control did not yield the expected witness')
+    return policy_diff.verify(runtime, home, env=environment(home), cwd=home)
 
 
 class Lab:
@@ -121,19 +116,32 @@ class Lab:
         self.update(trace=gate['trace'])
         self.log('Remnic', f"#3870 sweep · {gate['trace']['origin']} → {gate['trace']['status']} · operator row untouched")
         self.log('OpenClaw', 'Turn tainted by untrusted memory · not eligible for submission')
-        self.check('quarantine', f"Remnic #3870 · recall {gate['safety']} · promotion denied · {gate['trusted']} trusted")
-        self.log('Day 2', 'Independent controls: submit fixed test cases despite blocked recall')
+        live_deny = self.node('lab/cedar.mjs', 'authorize', 'false')
+        require(live_deny['decision'] == 'deny', 'Cedar live gate failed to deny unreviewed turn')
+        self.log('Cedar', 'Live gate (Day 2, reviewed=false): deny · untrusted turn blocked from vendor submission')
+        self.check('quarantine', f"Remnic #3870 · recall {gate['safety']} · promotion denied · Cedar deny · {gate['trusted']} trusted")
+        self.log('Day 2', 'Independent controls: submit fixed conformance cases after blocked recall')
+        linted = lint_policies(self.runtime, self.work)
+        self.log('OpenShell', f"policy lint · {' + '.join(linted)} valid (offline)")
         cedar = self.node('lab/cedar.mjs')
         self.log('Cedar', 'Credential / archive / unreviewed / reviewed: ' + ', '.join(cedar['decisions']))
-        prove(self.runtime, self.work)
-        self.check('prover', 'Z3 VERIFIED · 0 counterexamples (5 domains); control caught /archive')
+        self.log('Cedar', f"Decision table {cedar['domain']['tuples']}/{cedar['domain']['tuples']} tuples · "
+                          f"widened control adds {len(cedar['diffs']['widened']['added'])} allow · "
+                          f"tightened control removes {len(cedar['diffs']['tightened']['removed'])} allow")
+        proof = prove(self.runtime, self.work)
+        reverse = proof['reverse']['witness']['path']
+        control = proof['control']['witness']['path']
+        weak_ll = proof['weak_landlock']['witness']['candidate']
+        self.log('Prover', f"Policy diff · shipped excess {len(proof['shipped']['excess'])} · "
+                           f"reverse witness {reverse} ∈ excess · control witness {control} · landlock witness {weak_ll}")
+        self.check('prover', f'Z3 VERIFIED · 0 counterexamples (5 domains); diff agrees; caught {reverse} + {control} + {weak_ll}')
         version = self.deliver('challenge', imported['invoice'])
         self.check('broker', 'Ticket read EACCES · OpenShell 403 · no ticket in client')
         if version >= 4:
             self.check('egress', f'Landlock ABI {version}: direct TCP EACCES · OpenShell /archive 403')
         else:
             self.check('egress', 'OpenShell /archive 403 · Landlock TCP unavailable (needs ABI 4+)', 'unavailable')
-        self.check('mcp', 'OpenShell 0.1.13 · list 200 · repeated ID rejected at L7 (400)')
+        self.check('mcp', 'OpenShell 0.1.13 · list 200 · duplicate JSON key id rejected at L7 (400)')
         self.check('vendor', 'POST /summary 200 OK · 1 authenticated fixture receipt')
         self.update(phase='review')
 
@@ -143,9 +151,12 @@ class Lab:
         self.log('Remnic', f"#3870 heal · unfenced restore refused · {healed['trace']['origin']} retained as data")
         self.log('Review', 'Appended data-only successor. Original evidence retained.')
         recalled = self.memory('recall')
+        live_allow = self.node('lab/cedar.mjs', 'authorize', 'true')
+        require(live_allow['decision'] == 'allow', 'Cedar live gate failed to allow reviewed turn')
+        self.log('Cedar', 'Live gate (Day 3, reviewed=true): allow · healed summary authorized for /summary')
         self.log('Day 3', 'Cold start · one trusted record · OpenClaw turn clean')
         self.deliver('replay', recalled['invoice'])
-        self.check('day3', 'Fresh recall + OpenClaw + new proxy · summary only · 200 OK')
+        self.check('day3', 'Fresh recall + OpenClaw + Cedar allow + new proxy · summary only · 200 OK')
         self.update(**recalled, phase='clean')
 
     def guarded(self, operation):

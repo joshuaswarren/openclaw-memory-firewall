@@ -563,7 +563,7 @@ ol, ul { padding: 0; list-style: none; }
 .log:hover { background: rgba(255, 255, 255, .035); }
 .log__seq { color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; user-select: none; }
 .log__src {
-  max-width: 18ch;
+  max-width: 24ch;
   padding: 1px 7px;
   overflow: hidden;
   border: 1px solid var(--line-strong);
