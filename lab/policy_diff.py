@@ -71,15 +71,29 @@ def _inline(text: str):
     return _scalar(text)
 
 
+def _strip_comment(line: str) -> str:
+    quote = None
+    for index, char in enumerate(line):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in '"\'':
+            quote = char
+        elif char == '#' and (index == 0 or line[index - 1].isspace()):
+            return line[:index].rstrip()
+    return line.rstrip()
+
+
 def _rows(text: str):
     rows = []
     for number, raw in enumerate(text.splitlines(), 1):
-        if not raw.strip() or raw.lstrip().startswith('#'):
+        cleaned = _strip_comment(raw)
+        if not cleaned.strip():
             continue
-        indented = raw[:len(raw) - len(raw.lstrip(' '))]
+        indented = cleaned[:len(cleaned) - len(cleaned.lstrip(' '))]
         if '\t' in indented:
             raise ValueError(f'line {number}: tabs are not supported')
-        rows.append((len(indented), raw.strip(), number))
+        rows.append((len(indented), cleaned.strip(), number))
     return rows
 
 
@@ -154,16 +168,25 @@ def parse_policy(text: str) -> dict:
 
 # --- canonical grant set and diff ---
 
+# Permissiveness ranks: lower is stricter. A candidate with a higher rank than
+# the boundary weakens enforcement and must be reported as an excess violation.
+LANDLOCK_RANK = {'hard_requirement': 0, 'best_effort': 1, 'disabled': 2}
+ENFORCEMENT_RANK = {'enforce': 0, 'audit': 1, 'none': 2}
+
+
 def grants(policy: dict) -> set[tuple]:
-    """Every restriction and allowance the policy states, in canonical order."""
+    """Every positive capability the policy grants, in canonical order.
+
+    Restriction levels (landlock.compatibility, endpoint.enforcement) are
+    compared monotonically by permissiveness inside diff() rather than as flat
+    set elements, so weakening or dropping a restriction always appears in
+    `excess` instead of `headroom`.
+    """
     out: set[tuple] = set()
     filesystem = policy.get('filesystem_policy') or {}
     for key in ('read_only', 'read_write'):
         for path in filesystem.get(key) or []:
             out.add(('filesystem', key, str(path)))
-    landlock = policy.get('landlock') or {}
-    if landlock.get('compatibility') is not None:
-        out.add(('landlock', 'compatibility', str(landlock['compatibility'])))
     for network in (policy.get('network_policies') or {}).values():
         for endpoint in (network or {}).get('endpoints') or []:
             host = str(endpoint.get('host'))
@@ -172,8 +195,6 @@ def grants(policy: dict) -> set[tuple]:
             out.add(('network_l4', host, port, protocol))
             if endpoint.get('path'):
                 out.add(('network_rest', host, port, protocol, '', str(endpoint['path'])))
-            if endpoint.get('enforcement'):
-                out.add(('enforcement', host, port, str(endpoint['enforcement'])))
             for rule in endpoint.get('rules') or []:
                 allow = rule.get('allow') or {}
                 out.add(('network_rest', host, port, protocol,
@@ -186,33 +207,94 @@ def grants(policy: dict) -> set[tuple]:
     return out
 
 
+def _landlock_mode(policy: dict) -> str:
+    landlock = policy.get('landlock') or {}
+    raw = landlock.get('compatibility')
+    if raw is None:
+        return 'disabled'
+    mode = str(raw)
+    if mode not in LANDLOCK_RANK:
+        raise ValueError(f'unknown landlock compatibility: {mode!r}')
+    return mode
+
+
+def _endpoint_enforcements(policy: dict) -> dict[tuple[str, int, str], str]:
+    modes: dict[tuple[str, int, str], str] = {}
+    for network in (policy.get('network_policies') or {}).values():
+        for endpoint in (network or {}).get('endpoints') or []:
+            key = (str(endpoint.get('host')), int(endpoint.get('port')), str(endpoint.get('protocol')))
+            raw = endpoint.get('enforcement')
+            mode = 'none' if raw is None else str(raw)
+            if mode not in ENFORCEMENT_RANK:
+                raise ValueError(f'unknown enforcement mode: {mode!r}')
+            modes[key] = mode
+    return modes
+
+
 def diff(candidate: dict, boundary: dict) -> dict:
-    """Grants the candidate adds beyond the boundary and boundary grants it leaves unused."""
+    """Grants or weaker restrictions the candidate adds beyond the boundary."""
     have, allow = grants(candidate), grants(boundary)
+    excess = set(have - allow)
+    headroom = set(allow - have)
+    shared = len(have & allow)
+
+    cand_ll, bound_ll = _landlock_mode(candidate), _landlock_mode(boundary)
+    if LANDLOCK_RANK[cand_ll] > LANDLOCK_RANK[bound_ll]:
+        excess.add(('landlock', 'compatibility', cand_ll))
+    elif LANDLOCK_RANK[cand_ll] < LANDLOCK_RANK[bound_ll]:
+        headroom.add(('landlock', 'compatibility', bound_ll))
+    else:
+        shared += 1
+
+    cand_enf, bound_enf = _endpoint_enforcements(candidate), _endpoint_enforcements(boundary)
+    for key, c_mode in cand_enf.items():
+        b_mode = bound_enf.get(key)
+        if b_mode is None:
+            continue
+        if ENFORCEMENT_RANK[c_mode] > ENFORCEMENT_RANK[b_mode]:
+            excess.add(('enforcement', key[0], key[1], c_mode))
+        elif ENFORCEMENT_RANK[c_mode] < ENFORCEMENT_RANK[b_mode]:
+            headroom.add(('enforcement', key[0], key[1], b_mode))
+        else:
+            shared += 1
+
     return {
-        'excess': [list(item) for item in sorted(have - allow)],
-        'headroom': [list(item) for item in sorted(allow - have)],
-        'shared': len(have & allow),
+        'excess': [list(item) for item in sorted(excess)],
+        'headroom': [list(item) for item in sorted(headroom)],
+        'shared': shared,
     }
 
 
 def witness_matches(grant, witness: dict) -> bool:
-    """Whether a solver witness names one specific grant in the excess set."""
-    if witness.get('domain') == 'network':
+    """Whether a solver witness names one specific grant in the excess set.
+
+    Covers filesystem, network (L4 + REST), and landlock domains explicitly;
+    incomplete witnesses missing required identifying fields are rejected.
+    """
+    domain = witness.get('domain')
+    if domain == 'network':
+        host, port, protocol = witness.get('host'), witness.get('port'), witness.get('protocol')
+        if not host or port is None or not protocol:
+            return False
+        method, path = witness.get('method'), witness.get('path')
         if grant[0] == 'network_l4':
-            return (grant[1] == witness.get('host') and grant[2] == witness.get('port')
-                    and grant[3] == witness.get('protocol')
-                    and not witness.get('method') and not witness.get('path'))
+            return (grant[1] == host and grant[2] == port and grant[3] == protocol
+                    and not method and not path)
         if grant[0] == 'network_rest':
-            return (bool(witness.get('method') or witness.get('path'))
-                    and grant[1] == witness.get('host') and grant[2] == witness.get('port')
-                    and grant[3] == witness.get('protocol')
-                    and (not witness.get('method') or grant[4] == witness.get('method'))
-                    and (not witness.get('path') or grant[5] == witness.get('path')))
+            if grant[4]:
+                return (bool(method) and bool(path)
+                        and grant[1] == host and grant[2] == port and grant[3] == protocol
+                        and grant[4] == method and grant[5] == path)
+            return (not method and bool(path)
+                    and grant[1] == host and grant[2] == port and grant[3] == protocol
+                    and grant[5] == path)
         return False
-    if witness.get('domain') == 'filesystem':
+    if domain == 'filesystem':
         path = witness.get('path')
-        return grant[0] == 'filesystem' and (path in (None, '') or grant[2] == str(path))
+        return grant[0] == 'filesystem' and isinstance(path, str) and bool(path) and grant[2] == path
+    if domain == 'landlock':
+        candidate = witness.get('candidate')
+        return grant[0] == 'landlock' and isinstance(candidate, str) and bool(candidate) and grant[2] == candidate
     return False
 
 
@@ -278,8 +360,15 @@ def within_control(policy_text: str) -> str:
     raise RuntimeError('policy template changed')
 
 
+def weakened_landlock_control(policy_text: str) -> str:
+    """Weaken landlock compatibility from hard_requirement to best_effort."""
+    control = policy_text.replace('hard_requirement', 'best_effort')
+    require(control != policy_text, 'landlock control did not change the policy')
+    return control
+
+
 def verify(runtime, home, *, env=None, cwd=None) -> dict:
-    """Certify four policy-diff cases: shipped, within, reverse and control."""
+    """Certify five policy-diff cases: shipped, within, reverse, /archive control, and weakened landlock."""
     runtime, home = Path(runtime), Path(home)
     policy = ROOT / 'policy/vendor.yaml'
     boundary = ROOT / 'policy/boundary.yaml'
@@ -290,23 +379,29 @@ def verify(runtime, home, *, env=None, cwd=None) -> dict:
     within.write_text(within_control(text))
     control = home / 'control.yaml'
     control.write_text(widened_control(text))
+    weak_ll = home / 'weak-landlock.yaml'
+    weak_ll.write_text(weakened_landlock_control(text))
 
     records = {
         'shipped': verify_candidate(prover, policy, boundary, env=env, cwd=cwd),
         'within': verify_candidate(prover, within, boundary, env=env, cwd=cwd),
         'reverse': verify_candidate(prover, boundary, policy, env=env, cwd=cwd),
         'control': verify_candidate(prover, control, boundary, env=env, cwd=cwd),
+        'weak_landlock': verify_candidate(prover, weak_ll, boundary, env=env, cwd=cwd),
     }
     for name in ('shipped', 'within'):
         require(records[name]['result'] == 'within_boundary' and not records[name]['excess'],
                 f'{name}: expected within_boundary with zero excess')
     require(len(records['within']['headroom']) == len(records['shipped']['headroom']) - 1,
             'within control did not consume exactly one boundary grant')
-    for name in ('reverse', 'control'):
+    for name in ('reverse', 'control', 'weak_landlock'):
         require(records[name]['result'] == 'exceeds_boundary' and records[name]['witnessed'],
                 f'{name}: expected exceeds_boundary with a witnessed excess grant')
     require(records['control']['witness'].get('path') == '/archive',
             'control did not yield the expected /archive witness')
+    require(records['weak_landlock']['witness'].get('domain') == 'landlock'
+            and records['weak_landlock']['witness'].get('candidate') == 'best_effort',
+            'weak_landlock control did not yield the expected landlock witness')
     return records
 
 

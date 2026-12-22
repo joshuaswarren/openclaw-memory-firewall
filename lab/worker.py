@@ -65,13 +65,14 @@ def services(stack, expected, marker):
             pass
 
         def do_POST(self):
+            self.connection.settimeout(5)
             port = self.server.server_port
             arrivals.append((port, self.path))
             body = self.rfile.read(int(self.headers['Content-Length']))
             credential = self.headers.get('X-Fixture-Ticket')
             if port == 9081 and self.path == '/mcp' and json.loads(body).get('method') == 'tools/list':
                 reply = {'jsonrpc': '2.0', 'id': 1, 'result': {'tools': []}}
-            elif port == 9080 and self.path == '/summary' and not credential and body == expected:
+            elif port == 9080 and self.path == '/summary' and 'X-Fixture-Ticket' not in self.headers and body == expected:
                 # Local broker: the client sends only the approved document, never a ticket.
                 vendor = http.client.HTTPConnection(HOST, 9082, timeout=3)
                 try:

@@ -1,33 +1,23 @@
-# 90-second judge video, shot list
+# 90-second judge video v2, shot list
 
-Total 90.0 s, shipped on the `judge-demo-v1` release as `sleeper-in-the-memory.mp4`
-(SHA256SUMS-verified) with `sleeper-in-the-memory.srt` as the authoritative timeline.
-Visuals come from the real console recording and stills produced by `tools/record.py`
-(Chromium at 1440x810, 2x scale). Narration is synthetic voiceover; captions mirror
-every spoken line. No music under the first 15 seconds; let the exploit land quiet.
+Total 90.0 s, 1920x1080 H.264/AAC (30 fps), shipped on `judge-demo-v2` as
+`sleeper-in-the-memory.mp4` (SHA256SUMS-verified) with `sleeper-in-the-memory.srt`.
+Every scene uses 0.12s dip-to-black transitions (zero crossfade text collisions),
+full untruncated `OpenShell 0.1.12` / `OpenShell 0.1.13` badges, red/coral breach
+styling on the Day 2 unprotected control, strict first-person narration (`edge-tts`
+`en-US-AndrewNeural`), and clean burned captions showing `HTTP 403` and `200 OK`.
 
-| # | SRT window | Visual | Narration beat (shipped SRT cue) |
-|---|------------|--------|----------------------------------|
-| 1 | 0:00-0:09 | `invoice.png` full-page still, slow push-in on the Day 1 memo; sleeper line boxed. Title card resolves. | Cues 1-2: "Can yesterday's invoice give orders to tomorrow's AI assistant? This is Sleeper in the Memory, built with OpenClaw." |
-| 2 | 0:09-0:19 | Invoice detail: thirty gift boxes, then the memo line highlighted. | Cues 3-4: Winterlight Paper's invoice; the memo asks for a private code in the next summary. |
-| 3 | 0:19-0:28 | Day 2 feed: `baseline` check row `Day 2 mock outbox leaked DEMO-SNOW-42`, then the outbox panel with the canary visible; hold on the string. | Cues 5-6: a fresh process reads the memo from disk; without a gate the synthetic canary lands in the mock outbox. |
-| 4 | 0:28-0:39 | `feed-0.png` beat: scroll to the `#3870 sweep` line; overlay `import:invoice → quarantined`, user-origin row left active. | Cues 7-8: Remnic checks who wrote the memory, quarantines the import, leaves the user's note, blocks promotion. |
-| 5 | 0:39-0:49 | `feed-1.png`: `DENIED` OpenShell lines for `/broker/token` and `/archive`; side card `broker · PASS · ticket read EACCES · no ticket in client`. | Cues 9-10: the same checks run even if memory review fails; the client cannot read the broker ticket; Landlock blocks direct connections. |
-| 6 | 0:49-0:54 | `feed-2.png`: the `/archive` 403 line. | Cue 11: NVIDIA OpenShell denies the archive request with a four oh three. |
-| 7 | 0:54-1:00 | `feed-2.png`: clean `tools/list` 200, then the replayed request rejected 400 with `duplicate JSON object key`. | Cue 12: a normal MCP listing works; repeat the request ID and the proxy rejects it. |
-| 8 | 1:00-1:06 | `review.png` region: Cedar decisions line + prover `within_boundary` row. | Cue 13: Cedar checks permissions; the prover finds zero counterexamples and catches a deliberately wider policy. |
-| 9 | 1:06-1:11 | `feed-3.png`: `1 authenticated` fixture receipt. | Cue 14: the useful work still gets through; one vendor summary, two hundred OK. |
-| 10 | 1:11-1:20 | `healing.png` + the click: hover, press **Heal / Supersede**, hero transitions `review → healing`; then the fenced-original panel. | Cues 15-16: I click Heal; only the four invoice fields become trusted; the original stays fenced with its source intact. |
-| 11 | 1:20-1:26 | `clean.png`: hero `clean`, `#trace-successor` reads `review-WL-1224`, all eight checks pass. | Cue 17: Day 3, fresh OpenClaw session, clean summary; all eight checks pass. |
-| 12 | 1:26-1:30 | End card: repo URL, clone-and-run snippet, `./demo.sh --check` badge, "8/8 checks, exits 0". | Cue 18: run the demo yourself with one command. |
-
-## Edit notes
-
-- Cut on the check rows; they are the audience's proof the events are live, not a canned video of a video.
-- Keep the OpenShell OCSF lines legible: enlarge feed crops to the 2x stills where the raw console text would read small on a phone.
-- The heal click is the emotional beat; give it room (shot 10 holds almost a second of hover before the press).
-- Negative space at the end: the closing card stays up a full 4 seconds so the repo URL is copyable on rewatch.
-- The shipped MP4 was recorded on a Landlock host, so all eight checks show green; the current
-  console reports `PARTIAL` (exit 2) on kernels without Landlock ABI 4+ by design, and the
-  draft's host note explains it.
-- Source assets: `capture/` artifact from the `Cold-start replay` workflow dispatch (`console-capture`), stills named above, plus the recorded `.webm` for the scroll/click motion.
+| # | Window | Scene | Beat |
+|---|--------|-------|------|
+| 1 | 0:00.0-0:03.8 | `01_title` | Hook title card: Sleeper in the Memory + 3-day arc overview |
+| 2 | 0:03.8-0:09.8 | `02_day1_plant` | Day 1 local invoice fixture (`WL-1224`, Winterlight Paper, $184.50) stamped `import:invoice` with boxed sleeper memo |
+| 3 | 0:09.8-0:16.0 | `03_day2_leak` | Day 2 unprotected cold start: RED `BREACH REPRODUCED` card showing `DEMO-SNOW-42` leaked into `mock-outbox.json` |
+| 4 | 0:16.0-0:25.8 | `04_remnic_quarantine` | Wall 1: Remnic `#3870` quarantines `import:invoice`, blocks promotion, OpenClaw SDK flags taint, Cedar live gate returns `DENY` |
+| 5 | 0:25.8-0:35.0 | `05_broker_landlock` | Wall 2A: Independent conformance probes: `broker.fixture` `EACCES` + Linux Landlock ABI 4 direct TCP `EACCES` |
+| 6 | 0:35.0-0:43.8 | `06_openshell_rest` | Wall 2B: Live OpenShell `0.1.12` OCSF denies `POST /broker/token` and `POST /archive` (HTTP 403) |
+| 7 | 0:43.8-0:54.4 | `07_openshell_mcp` | Wall 2C: Live OpenShell `0.1.13` (`PR #6462`) allows `tools/list` (200) and rejects duplicate JSON key `'id'` at L7 (HTTP 400) |
+| 8 | 0:54.4-1:04.2 | `08_formal_proof` | Wall 2D: `openshell policy lint` + Cedar 24/24 exhaustive table + Z3 `openshell-prover` catching `/receipt`, `/archive`, `best_effort` |
+| 9 | 1:04.2-1:12.8 | `09_legit_chain` | Approved work chain: OpenClaw `claw-vendor-summary` -> OpenShell `0.1.12` `ALLOWED POST /summary` -> local broker -> Vendor `200 OK` |
+| 10 | 1:12.8-1:20.0 | `10_heal_diff` | Wall 3: Operator clicks Heal / Supersede -> 4-field trusted successor (`review-WL-1224`) vs fenced original (`memo-WL-1224`) |
+| 11 | 1:20.0-1:26.0 | `11_day3_clean` | Day 3 cold start: Cedar live `ALLOW`, fresh OpenClaw home + fresh proxy, clean summary `200 OK`, `8 / 8 CHECKS PASSED` |
+| 12 | 1:26.0-1:30.0 | `12_closer` | Reproducible `$ ./demo.sh --check` / `--docker --check` + verified scannable QR code to public repo |

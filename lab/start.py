@@ -138,6 +138,7 @@ def smoke(parser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--bind', default='127.0.0.1', help='listen address (Host header still requires 127.0.0.1)')
     parser.add_argument('--check', action='store_true', help='auto-heal, exit 2 for missing Landlock TCP')
     parser.add_argument('--smoke', action='store_true', help='check packaging and namespace, then exit')
     args = parser.parse_args()
@@ -158,7 +159,7 @@ def main():
             total = len(lab.state['checks'])
             print(f'PASS · {total}/{total} verified')
             return 0
-        with ThreadingHTTPServer(('127.0.0.1', args.port), handler(lab)) as server:
+        with ThreadingHTTPServer((args.bind, args.port), handler(lab)) as server:
             print(f'Open http://127.0.0.1:{server.server_port}/ · Ctrl-C to discard this run')
             threading.Thread(target=lab.guarded, args=(lab.challenge,), daemon=True).start()
             try:

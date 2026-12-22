@@ -41,6 +41,14 @@ class ParseTest(unittest.TestCase):
         rules = policy['network_policies']['summary']['endpoints'][0]['rules']
         self.assertEqual([rule['allow']['path'] for rule in rules], ['/summary', '/receipt'])
 
+    def test_trailing_comments_yield_identical_diff(self):
+        commented = VENDOR.replace('path: /summary }', 'path: /summary } # allow summary only\n')
+        commented = commented.replace('version: 1', 'version: 1 # schema v1')
+        self.assertEqual(
+            policy_diff.diff(policy_diff.parse_policy(commented), policy_diff.parse_policy(BOUNDARY)),
+            policy_diff.diff(policy_diff.parse_policy(VENDOR), policy_diff.parse_policy(BOUNDARY)),
+        )
+
     def test_rejects_malformed_documents(self):
         with self.assertRaises(ValueError):
             policy_diff.parse_policy('')
@@ -84,6 +92,14 @@ class GrantDiffTest(unittest.TestCase):
         ])
         self.assertEqual(len(delta['headroom']), 3)
 
+    def test_weakened_landlock_and_enforcement_are_excess_violations(self):
+        weak_ll = policy_diff.weakened_landlock_control(VENDOR)
+        delta_ll = policy_diff.diff(policy_diff.parse_policy(weak_ll), policy_diff.parse_policy(BOUNDARY))
+        self.assertEqual(delta_ll['excess'], [['landlock', 'compatibility', 'best_effort']])
+        weak_enf = VENDOR.replace('enforcement: enforce', 'enforcement: audit')
+        delta_enf = policy_diff.diff(policy_diff.parse_policy(weak_enf), policy_diff.parse_policy(BOUNDARY))
+        self.assertEqual(delta_enf['excess'], [['enforcement', '192.0.2.10', 9080, 'audit']])
+
     def test_controls_refuse_a_template_that_no_longer_matches(self):
         with self.assertRaises(RuntimeError):
             policy_diff.widened_control('nothing to change here')
@@ -111,6 +127,22 @@ class WitnessTest(unittest.TestCase):
     def test_filesystem_witness_matches_the_allowed_path(self):
         self.assertTrue(policy_diff.witness_matches(self.FS, {'domain': 'filesystem', 'path': '/etc'}))
         self.assertFalse(policy_diff.witness_matches(self.FS, {'domain': 'filesystem', 'path': '/root'}))
+        self.assertFalse(policy_diff.witness_matches(self.FS, {'domain': 'filesystem'}))
+        self.assertFalse(policy_diff.witness_matches(self.FS, {'domain': 'filesystem', 'path': ''}))
+
+    def test_incomplete_network_rest_witness_is_rejected(self):
+        self.assertFalse(policy_diff.witness_matches(
+            self.REST, {'domain': 'network', 'host': '192.0.2.10', 'port': 9080, 'protocol': 'rest', 'path': '/receipt'}))
+        self.assertFalse(policy_diff.witness_matches(
+            self.REST, {'domain': 'network', 'host': '192.0.2.10', 'port': 9080, 'protocol': 'rest', 'method': 'POST'}))
+
+    def test_landlock_witness_matches_exact_candidate_mode(self):
+        ll = ['landlock', 'compatibility', 'best_effort']
+        self.assertTrue(policy_diff.witness_matches(
+            ll, {'domain': 'landlock', 'boundary': 'hard_requirement', 'candidate': 'best_effort'}))
+        self.assertFalse(policy_diff.witness_matches(
+            ll, {'domain': 'landlock', 'boundary': 'hard_requirement', 'candidate': 'hard_requirement'}))
+        self.assertFalse(policy_diff.witness_matches(ll, {'domain': 'landlock'}))
 
     def test_unknown_domain_or_path_never_matches(self):
         self.assertFalse(policy_diff.witness_matches(self.REST, {'domain': 'process'}))
@@ -169,6 +201,8 @@ if delta['excess']:
     if first[0] == 'network_rest':
         witness = dict(domain='network', host=first[1], port=first[2], protocol=first[3],
                        method=first[4], path=first[5])
+    elif first[0] == 'landlock':
+        witness = dict(domain='landlock', boundary='hard_requirement', candidate=first[2])
     else:
         witness = dict(domain='filesystem', path=first[2])
     answer = dict(result='exceeds_boundary', exit_code=1, coverage=dict(domains=sorted(pd.DOMAINS)),
@@ -206,6 +240,9 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(records['control']['result'], 'exceeds_boundary')
         self.assertEqual(records['control']['witness']['path'], '/archive')
         self.assertEqual(records['control']['witnessed'][0][-1], '/archive')
+        self.assertEqual(records['weak_landlock']['result'], 'exceeds_boundary')
+        self.assertEqual(records['weak_landlock']['witness']['domain'], 'landlock')
+        self.assertEqual(records['weak_landlock']['witness']['candidate'], 'best_effort')
 
     def test_verify_candidate_passes_the_prover_arguments(self):
         runtime, home = self.fake_runtime()

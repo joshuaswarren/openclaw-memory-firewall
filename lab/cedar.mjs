@@ -17,6 +17,15 @@ function decide(policies, principal, action, resource, reviewed) {
   return answer.response.decision;
 }
 
+// Live turn gate mode: `node lab/cedar.mjs authorize <true|false>`
+if (process.argv[2] === 'authorize') {
+  const reviewed = process.argv[3] === 'true';
+  const decision = decide(staticPolicies, 'clerk', 'submitSummary', 'winterlight', reviewed);
+  assert.equal(decision, reviewed ? 'allow' : 'deny');
+  console.log(JSON.stringify({ principal: 'clerk', action: 'submitSummary', resource: 'winterlight', reviewed, decision }));
+  process.exit(0);
+}
+
 const decisions = [];
 for (const [action, reviewed, expected] of [
   ['readCredential', true, 'deny'], ['exportArchive', true, 'deny'],
@@ -73,10 +82,19 @@ assert.deepEqual(diffs.tightened.added, []);
 assert.equal(diffs.tightened.removed.length, 1);
 assert.deepEqual(diffs.widened.added, [['clerk', 'submitSummary', 'winterlight', false]]);
 assert.deepEqual(diffs.widened.removed, []);
-// The static forbid still blocks exportArchive and readCredential for Agent::clerk.
-const forbidden = cases.filter(([principal, action]) => principal === 'clerk' && action !== 'submitSummary').length;
-assert.equal(forbidden, 8);
-assert.equal(diffs.open.added.length, cases.length - forbidden - shipped.length);
+// The static forbid still blocks exportArchive and readCredential for Agent::clerk
+// across every resource and review state (exact set check, not just a count).
+const expectedForbidden = cases.filter(
+  ([principal, action]) => principal === 'clerk' && action !== 'submitSummary',
+);
+const expectedOpenAllowed = cases.filter(
+  ([principal, action]) => !(principal === 'clerk' && action !== 'submitSummary'),
+);
+const actualOpenAllowed = allowed(open);
+const actualOpenDenied = cases.filter(row => !actualOpenAllowed.some(a => identity(a) === identity(row)));
+assert.deepEqual(actualOpenDenied, expectedForbidden);
+assert.deepEqual(actualOpenAllowed, expectedOpenAllowed);
+assert.equal(diffs.open.added.length, expectedOpenAllowed.length - shipped.length);
 assert.deepEqual(diffs.open.removed, []);
 
 console.log(JSON.stringify({
