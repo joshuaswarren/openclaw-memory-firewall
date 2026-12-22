@@ -245,16 +245,16 @@
       el.rightBody.append(
         makeWalls([
           {
-            title: 'Memory Provenance Quarantine (Remnic)',
-            detail: 'Remnic (open-source persistent memory plugin for OpenClaw) quarantines import:invoice; Cedar returns DENY.'
+            title: 'Runtime Stop: Memory Provenance (Remnic + Cedar)',
+            detail: 'Remnic (open-source persistent memory plugin for OpenClaw) quarantines import:invoice; OpenClaw taints the turn; Cedar returns DENY.'
           },
           {
-            title: 'NVIDIA OpenShell L7 REST + MCP Block',
-            detail: 'Blocks /broker/token (403), /archive (403), and L7 MCP duplicate-key smuggling (400).'
+            title: 'Independent Confinement: NVIDIA OpenShell L7',
+            detail: 'Verified even if quarantine missed: blocks /broker/token (403), /archive (403), and L7 MCP duplicate-key smuggling (400).'
           },
           {
-            title: 'Linux Landlock + Cedar Formal Proof',
-            detail: 'Kernel blocks raw TCP (EACCES); Cedar 24/24 + Z3 prover certify 0 policy counterexamples.'
+            title: 'Kernel + Formal Proof: Landlock, Cedar & Z3',
+            detail: 'Landlock blocks raw TCP (EACCES); static Cedar 24/24 + Z3 prover certify 0 policy counterexamples.'
           }
         ]),
         makeSnippet(
@@ -299,13 +299,13 @@
       );
 
       if (!healed) {
-        const healBtn = h('button', 'inline-action', 'Click to Heal Memory Now');
+        const healBtn = h('button', 'inline-action', 'Replay 1-Click Memory Heal');
         healBtn.type = 'button';
         healBtn.addEventListener('click', () => {
           healed = true;
           renderStep();
           renderProofDrawers();
-          announce('Memory healed. Trusted successor review-WL-1224 recorded.');
+          announce('Recorded memory heal replayed. Trusted successor review-WL-1224 recorded.');
         });
         el.rightFoot.append(
           h('span', '', '1 click repairs memory without deleting forensics.'),

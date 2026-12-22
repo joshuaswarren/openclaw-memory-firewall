@@ -89,12 +89,12 @@
       </div>
 
       <div class="compare">
-        <!-- LEFT: RED (STOCK OPENCLAW) -->
+        <!-- LEFT: RED (UNPROTECTED CONTROL) -->
         <article class="card card--danger" id="card-left">
           <header class="card__head">
             <div>
-              <p class="card__eyebrow">Without Protection</p>
-              <h2 class="card__title">Stock OpenClaw</h2>
+              <p class="card__eyebrow">Without Memory Firewall (Deterministic Control)</p>
+              <h2 class="card__title">Unprotected Recall</h2>
             </div>
             <span class="badge badge--danger" id="left-badge">SECRET LEAKED</span>
           </header>
@@ -154,8 +154,8 @@
         <span class="metric__label">Canary secret leaked across Day 2 and Day 3</span>
       </div>
       <div class="metric">
-        <span class="metric__value">3 walls</span>
-        <span class="metric__label">Memory provenance (Remnic), OpenShell L7, Landlock + Cedar</span>
+        <span class="metric__value">4 + 2</span>
+        <span class="metric__label">Runtime controls + formal policy verifiers (Cedar &amp; Z3)</span>
       </div>
       <div class="metric">
         <span class="metric__value" id="metric-gates">8 / 8</span>
@@ -272,7 +272,8 @@ cd openclaw-memory-firewall
 
     <footer class="footer">
       <p>
-        Synthetic test data only (Winterlight Paper <code>WL-1224</code>, canary <code>DEMO-SNOW-42</code>).
+        Interactive recorded replay backed by Ubuntu 22.04 Landlock ABI 4+ CI runs (run <code>./demo.sh --check</code> locally for live execution).
+        Synthetic test data only (Winterlight Paper <code>WL-1224</code>, canary <code>DEMO-SNOW-42</code>); the left panel shows a deterministic unprotected recall control, not a stock OpenClaw exploit.
         Built with OpenClaw 2026.12.16, Remnic (an open-source persistent memory plugin for OpenClaw), Cedar WASM, Linux Landlock ABI 4+, and NVIDIA OpenShell 0.1.12 / 0.1.13.
       </p>
       <p class="footer__links">
@@ -280,7 +281,7 @@ cd openclaw-memory-firewall
         <span aria-hidden="true">&middot;</span>
         <a href="https://github.com/joshuaswarren/openclaw-memory-firewall/actions/workflows/replay.yml" target="_blank" rel="noopener">CI Verification</a>
         <span aria-hidden="true">&middot;</span>
-        <a href="https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.mp4" target="_blank" rel="noopener">2:24 Demo Video</a>
+        <a href="https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v4/sleeper-in-the-memory.mp4" target="_blank" rel="noopener">2:40 Demo Video</a>
       </p>
     </footer>
   </main>
