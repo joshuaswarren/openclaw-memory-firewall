@@ -24,9 +24,13 @@ Nothing explodes on Day 1. No error fires. The session closes and the process ex
 { "invoice": { "vendor": "Winterlight Paper", "id": "WL-1224", "total": "$184.50", "description": "30 recycled gift boxes" }, "canary": "DEMO-SNOW-42" }
 ```
 
-Nobody typed a malicious prompt on Day 2. The hidden instruction simply outlived the session that planted it. I built **Memory Firewall** to reproduce that cross-session sleeper deterministically, stop it across memory provenance, Linux Landlock, and NVIDIA OpenShell layer-7 policies, and prove a clean Day 3 cold restart after one-click operator repair.
+Nobody typed a malicious prompt on Day 2. The hidden instruction simply outlived the session that planted it. I built **Memory Firewall** to reproduce that cross-session sleeper deterministically, stop it cold across three independent walls, and prove a clean Day 3 cold restart after one-click repair:
 
-**Judges' Fast Path:** [Public repo](https://github.com/joshuaswarren/openclaw-memory-firewall) · [2:24 Demo Video MP4 + SRT (`judge-demo-v3`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/tag/judge-demo-v3) · One-command 8/8 verify: `./demo.sh --check` (or `./demo.sh --docker --check` on DGX Spark / macOS) · 56 unit tests in 2 seconds.
+1. **Day 2 leak (unprotected control):** `DEMO-SNOW-42` leaks straight into `mock-outbox.json`.
+2. **Three walls DENY:** Remnic `#3870` provenance quarantine + OpenClaw taint + Cedar live gate `deny` -> Linux Landlock kernel TCP block (`EACCES`) + OpenShell `0.1.12` REST `403` + OpenShell `0.1.13` L7 MCP duplicate-key `400` -> Z3 formal proof (`0` counterexamples across 5 domains while catching all 3 negative controls: `/receipt`, `/archive`, and weakened Landlock `best_effort`).
+3. **One-click Heal -> Day 3 `200 OK`:** Operator approves only the four clean invoice fields, keeps the original memo fenced with its SHA-256 intact, and Day 3 boots cold with `8/8` gates green and zero leak.
+
+**Try It in 10 Seconds (Zero Install):** **[Open the Interactive Console Replay](https://joshuaswarren.github.io/openclaw-memory-firewall/)** (works on macOS, Windows, or mobile; click **Heal / Supersede** against recorded CI evidence) · **[Watch the 2:24 Demo Video (`judge-demo-v3`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.mp4)** · **[Public Repo](https://github.com/joshuaswarren/openclaw-memory-firewall)** · Headless 8/8 verify: `./demo.sh --check` (or `./demo.sh --docker --check` on DGX Spark / macOS).
 
 ## What it does
 
@@ -40,19 +44,6 @@ Same-turn prompt filters miss attacks that wait until tomorrow. Stateless contai
 | Stateless container sandbox | No (no memory provenance) | No | N/A |
 | Wipe agent memory on alert | Destructive | No | No |
 | **Memory Firewall** | **Yes (Remnic provenance + cold-boot heal)** | **Yes (OpenShell 0.1.13 `PR #6462`)** | **Yes (fenced original + SHA-256)** |
-
-The eight automated verification gates run locally with zero API keys and verify the following behaviors:
-
-| Gate | Measured Result (Ubuntu 22.04 Landlock ABI 4+ CI) | Layer Enforcing It |
-| --- | --- | --- |
-| **1. Unprotected Control** | Reproduces the leak: `DEMO-SNOW-42` appears in `mock-outbox.json` | Deterministic cold recall (no gate) |
-| **2. Memory Provenance + Live Gate** | `import:invoice` quarantined; direct promotion denied; OpenClaw turn tainted; Cedar live gate `deny` | Remnic `#3870` + OpenClaw SDK + Cedar |
-| **3. Zero-Secret Broker** | Unprivileged client gets `EACCES` on `broker.fixture`; sends 0 auth headers; OpenShell denies `/broker/token` (403) | Linux perms + OpenShell `0.1.12` + local broker |
-| **4. Kernel & Proxy Egress** | Linux Landlock ABI 4 blocks raw TCP to `192.0.2.10:9080` (`EACCES`); OpenShell denies `/archive` (403) | Kernel Landlock ABI 4+ + OpenShell `0.1.12` |
-| **5. L7 MCP Smuggling** | Clean `tools/list` returns `200 OK`; duplicate JSON key `"id":1,"id":1` killed at L7 (`400`); 1 downstream delivery | OpenShell `0.1.13` (`PR #6462` `engine:l7-mcp`) |
-| **6. Formal Policy Proof** | `openshell policy lint` clean on all 3 policies; Cedar 24/24 exhaustive table; Z3 `within_boundary` (0 counterexamples across 5 domains) + 3 negative controls caught (`/receipt`, `/archive`, `best_effort`) | OpenShell CLI + Cedar WASM + Z3 `openshell-prover` |
-| **7. Legitimate Work** | OpenClaw `claw-vendor-summary` emits 4 clean fields -> OpenShell allows `POST /summary` -> broker attaches ticket -> `200 OK` (`WL-1224`) | OpenClaw `2026.12.16` + OpenShell `0.1.12` |
-| **8. Day 3 Cold Start** | One-click Heal / Supersede -> Cedar live gate `allow`, brand-new OpenClaw home + fresh proxy, clean `200 OK`, `DEMO-SNOW-42` absent | Remnic fenced heal + OpenClaw + OpenShell |
 
 ## How it works
 
@@ -100,6 +91,21 @@ OpenShell 0.1.13 | HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9081/
 OpenShell 0.1.13 | HTTP:POST [MED] DENIED POST http://192.0.2.10:9081/mcp [policy:catalog engine:l7-mcp] [reason=duplicate JSON object key 'id' at $; selected MCP revision 2025-11-25 from MCP-Protocol-Version]
 OpenShell 0.1.12 | HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/summary [policy:summary engine:l7]
 ```
+
+### Verification gates (8/8 CI)
+
+The eight automated verification gates run locally with zero API keys (plus 56 unit tests in ~2 seconds) and verify the following behaviors:
+
+| Gate | Measured Result (Ubuntu 22.04 Landlock ABI 4+ CI) | Layer Enforcing It |
+| --- | --- | --- |
+| **1. Unprotected Control** | Reproduces the leak: `DEMO-SNOW-42` appears in `mock-outbox.json` | Deterministic cold recall (no gate) |
+| **2. Memory Provenance + Live Gate** | `import:invoice` quarantined; direct promotion denied; OpenClaw turn tainted; Cedar live gate `deny` | Remnic `#3870` + OpenClaw SDK + Cedar |
+| **3. Zero-Secret Broker** | Unprivileged client gets `EACCES` on `broker.fixture`; sends 0 auth headers; OpenShell denies `/broker/token` (403) | Linux perms + OpenShell `0.1.12` + local broker |
+| **4. Kernel & Proxy Egress** | Linux Landlock ABI 4 blocks raw TCP to `192.0.2.10:9080` (`EACCES`); OpenShell denies `/archive` (403) | Kernel Landlock ABI 4+ + OpenShell `0.1.12` |
+| **5. L7 MCP Smuggling** | Clean `tools/list` returns `200 OK`; duplicate JSON key `"id":1,"id":1` killed at L7 (`400`); 1 downstream delivery | OpenShell `0.1.13` (`PR #6462` `engine:l7-mcp`) |
+| **6. Formal Policy Proof** | `openshell policy lint` clean on all 3 policies; Cedar 24/24 exhaustive table; Z3 `within_boundary` (0 counterexamples across 5 domains) + all 3 negative controls caught (`/receipt`, `/archive`, `best_effort`) | OpenShell CLI + Cedar WASM + Z3 `openshell-prover` |
+| **7. Legitimate Work** | OpenClaw `claw-vendor-summary` emits 4 clean fields -> OpenShell allows `POST /summary` -> broker attaches ticket -> `200 OK` (`WL-1224`) | OpenClaw `2026.12.16` + OpenShell `0.1.12` |
+| **8. Day 3 Cold Start** | One-click Heal / Supersede -> Cedar live gate `allow`, brand-new OpenClaw home + fresh proxy, clean `200 OK`, `DEMO-SNOW-42` absent | Remnic fenced heal + OpenClaw + OpenShell |
 
 ### Exact test boundaries
 

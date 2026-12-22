@@ -2,7 +2,7 @@
 
 Persistent memory gives AI assistants continuity across days. It also lets a single hidden instruction planted in an untrusted document on Day 1 execute inside a fresh session on Day 2. **Memory Firewall** reproduces that cross-session sleeper deterministically, blocks it across memory provenance, Linux Landlock, and NVIDIA OpenShell L7 REST + MCP policies, and verifies a clean Day 3 cold restart after one-click repair.
 
-[2:24 Judge Demo Video (MP4)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.mp4) · [Cover, stills, and captions (`judge-demo-v3`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/tag/judge-demo-v3) · [Linux 8/8 CI verification](https://github.com/joshuaswarren/openclaw-memory-firewall/actions/workflows/replay.yml)
+**[10-Second Interactive Browser Console Replay (Zero Install)](https://joshuaswarren.github.io/openclaw-memory-firewall/)** · [2:24 Judge Demo Video (MP4)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/download/judge-demo-v3/sleeper-in-the-memory.mp4) · [Cover, stills, and captions (`judge-demo-v3`)](https://github.com/joshuaswarren/openclaw-memory-firewall/releases/tag/judge-demo-v3) · [Linux 8/8 CI verification](https://github.com/joshuaswarren/openclaw-memory-firewall/actions/workflows/replay.yml)
 
 ```sh
 git clone https://github.com/joshuaswarren/openclaw-memory-firewall.git
