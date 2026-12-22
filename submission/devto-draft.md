@@ -41,7 +41,7 @@ Same-turn prompt filters miss attacks that wait until tomorrow. Stateless contai
 | Wipe agent memory on alert | Destructive | No | No |
 | **Memory Firewall** | **Yes (Remnic provenance + cold-boot heal)** | **Yes (OpenShell 0.1.13 `PR #6462`)** | **Yes (fenced original + SHA-256)** |
 
-Every claim is backed by an automated eight-gate verification suite that runs locally with zero API keys:
+The eight automated verification gates run locally with zero API keys and verify the following behaviors:
 
 | Gate | Measured Result (Ubuntu 22.04 Landlock ABI 4+ CI) | Layer Enforcing It |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ Memory Firewall coordinates four official NVIDIA OpenShell components inside one
 *I have submitted the required [OpenShell feedback survey](https://dev.to/survey/openshell-feedback-survey-9c7dbf60) for DGX Spark eligibility.*
 
 **What worked well:**
-- **L7 MCP grammar enforcement (`0.1.13`, `PR #6462`):** Rejecting `duplicate JSON object key 'id' at $` directly inside `engine:l7-mcp` with a structured OCSF reason and `x-openshell-request-id` goes far beyond URL allowlists. Standard HTTP proxies forward that ambiguous frame straight to the MCP server.
+- **L7 MCP grammar enforcement (`0.1.13`, `PR #6462`):** Rejecting `duplicate JSON object key 'id' at $` directly inside `engine:l7-mcp` with a structured OCSF reason and `x-openshell-request-id` goes far beyond URL allowlists. A URL-only proxy can forward that ambiguous frame straight to the MCP server.
 - **Fast machine-readable Z3 proofs:** `openshell policy lint` and `openshell-prover check ... --boundary ... -o json` ran in milliseconds with crisp `network` and `landlock` witnesses, making it straightforward to wire Z3 directly into CI and unit tests.
 - **Live OCSF telemetry:** Streaming structured `HTTP:POST` verdicts straight from supervisor stdout gave my console verifiable, non-fabricated audit lines out of the box.
 
@@ -185,7 +185,7 @@ python3 -I -m unittest discover -s tests -v
 
 **Platform notes:**
 - **Native Linux (x86_64 or arm64, kernel 6.7+ Landlock ABI 4+):** `./demo.sh --check` runs natively and exits `0` (`PASS · 8/8 verified`). Allow ~3 GB free disk space for first-run pinned downloads cached under `~/.cache/openclaw-memory-firewall`. No API keys, GPU, host OpenClaw install, or `sudo` needed.
-- **NVIDIA DGX Spark / Ubuntu 24.04 & macOS:** Run `./demo.sh --docker --check` (or `./demo.sh --docker` for the console) to execute inside a digest-pinned Linux container (`python:3.12-slim@sha256:d348349...`) with AppArmor relaxed only for that disposable container while leaving host `sysctl` settings untouched. Verified `./demo.sh --docker --smoke` live on an NVIDIA DGX Spark (`aarch64`, Ubuntu 24.04, Landlock ABI 8) and full `8/8` `./demo.sh --check` on Ubuntu 22.04 Landlock ABI 4+ CI.
+- **NVIDIA DGX Spark / Ubuntu 24.04 & macOS:** Run `./demo.sh --docker --check` (or `./demo.sh --docker` for the console) to execute inside a digest-pinned Linux container (`python:3.12-slim@sha256:d348349...`) with AppArmor relaxed only for that disposable container while leaving host `sysctl` settings untouched. I verified `./demo.sh --docker --smoke` live on an NVIDIA DGX Spark (`aarch64`, Ubuntu 24.04, Landlock ABI 8) and full `8/8` `./demo.sh --check` on Ubuntu 22.04 Landlock ABI 4+ CI.
 
 ## Disclosures
 
