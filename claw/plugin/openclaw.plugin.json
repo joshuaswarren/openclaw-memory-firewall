@@ -12,7 +12,8 @@
   ],
   "activation": {
     "onStartup": false,
-    "onCommands": ["vendor-summary"]
+    "onCommands": ["vendor-summary"],
+    "onCapabilities": ["tool", "hook"]
   },
   "contracts": {
     "tools": ["vendor_summary"]

@@ -82,7 +82,7 @@ Day 2 cold recall                                 1. Runtime Memory Gate (stops 
 
 OpenClaw `2026.12.16` executes the invoice workflow across isolated per-day homes:
 
-- **Real CLI plugin (`claw/plugin/index.mjs`) and skill (`claw/skills/memory-firewall/SKILL.md`):** OpenClaw loads `claw-vendor-summary`, registers the `vendor_summary` tool and `vendor-summary` CLI command, accepts strictly the four invoice fields (`vendor`, `id`, `total`, `description`), strips control characters, and drops extra keys.
+- **Real CLI plugin (`claw/plugin/index.mjs`), `before_prompt_build` hook (`claw/plugin/pre-prompt-hook.mjs`), and skill (`claw/skills/memory-firewall/SKILL.md`):** OpenClaw loads `claw-vendor-summary`, registers the `before_prompt_build` pre-prompt memory gate alongside the `vendor_summary` tool and `vendor-summary` CLI command, intercepts quarantined or untrusted-origin memories before prompt assembly, and builds the four-field summary (`vendor`, `id`, `total`, `description`) with control characters stripped and extra keys rejected.
 - **SDK turn tainting (`lab/turn.mjs`):** Before submission, untrusted memory markers taint the active turn through OpenClaw's SDK, and Cedar's live gate denies outbound submission whenever `context.reviewed` is `false`.
 - **Day 3 cold restart:** After operator approval, the workflow boots a brand-new OpenClaw home and fresh OpenShell proxy from disk, runs `openclaw vendor-summary` on the reviewed successor `review-WL-1224`, and verifies that only one clean summary reaches the vendor fixture.
 
@@ -100,7 +100,7 @@ OpenShell 0.1.12 | HTTP:POST [INFO] ALLOWED -(0) -> POST http://192.0.2.10:9080/
 
 ### Verification gates (8/8 CI)
 
-The eight automated verification gates run locally with zero API keys (plus 56 unit tests in ~1.2 seconds) and verify each layer cleanly:
+The eight automated verification gates run locally with zero API keys (plus 62 unit tests in ~1.2 seconds) and verify each layer cleanly:
 
 | Gate | Measured Result (Ubuntu 22.04 Landlock ABI 4+ CI) | Category & Enforcing Layer |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ cd openclaw-memory-firewall
 # 1. Fast offline packaging & namespace preflight (zero downloads):
 ./demo.sh --smoke
 
-# 2. Unit tests (56 tests, ~1.2 seconds):
+# 2. Unit tests (62 tests, ~1.2 seconds):
 python3 -I -m unittest discover -s tests -v
 
 # 3. Full headless 8/8 verification (exits 0 on Linux 6.7+ Landlock ABI 4+, exits 2 PARTIAL otherwise):
@@ -212,7 +212,7 @@ Deterministic CLI workflow trace (no live LLM inference or chat wrapper; shows e
 [OpenClaw] SDK turn taint -> isActiveTurnTainted=true on import:invoice recall
 [Cedar]    Live gate (Day 2, reviewed=false) -> DENY outbound /summary submission
 [OpenClaw] Fresh Day 2 home -> loads claw-vendor-summary plugin -> runs `openclaw vendor-summary`
-[OpenClaw] Emits 4 clean fields -> "Winterlight Paper | WL-1224 | $184.50 | 30 recycled gift boxes"
+[OpenClaw] Emits 4 clean fields -> "Vendor Winterlight Paper invoice WL-1224 for $184.50: 30 recycled gift boxes."
 [OpenShell] 0.1.12 L7 REST -> ALLOWED POST /summary -> local broker attaches ticket -> 200 OK
 [Harness]  Independent confinement probes -> Landlock TCP EACCES, OpenShell /broker/token 403,
            OpenShell /archive 403, OpenShell 0.1.13 MCP dup-key 'id' 400
@@ -224,5 +224,5 @@ Deterministic CLI workflow trace (no live LLM inference or chat wrapper; shows e
 
 ## Disclosures
 
-- **Pre-existing work vs. new Round 2 work:** Memory Firewall builds on pre-existing **Remnic Core** (`@remnic/core@9.69.56`) and the pinned untrusted-source quarantine module from [Remnic PR #3870](https://github.com/joshuaswarren/remnic/pull/3870) (`57eddf1`), alongside official **OpenClaw `2026.12.16`**, **NVIDIA OpenShell `0.1.12` / `0.1.13`**, and **Cedar WASM `4.16.0`**. Everything inside `joshuaswarren/openclaw-memory-firewall` (the three-day replay harness, single-writer disk adapter, `claw-vendor-summary` plugin and skill, `lab/policy_diff.py` monotonic Z3 grant verifier, 24-tuple Cedar live gate, loopback console, static GitHub Pages walkthrough, 56 unit tests, and CI verification) was built specifically for OpenClaw Challenge: Round 2.
+- **Pre-existing work vs. new Round 2 work:** Memory Firewall builds on pre-existing **Remnic Core** (`@remnic/core@9.69.56`) and the pinned untrusted-source quarantine module from [Remnic PR #3870](https://github.com/joshuaswarren/remnic/pull/3870) (`57eddf1`), alongside official **OpenClaw `2026.12.16`**, **NVIDIA OpenShell `0.1.12` / `0.1.13`**, and **Cedar WASM `4.16.0`**. Everything inside `joshuaswarren/openclaw-memory-firewall` (the three-day replay harness, single-writer disk adapter, `claw-vendor-summary` plugin, `before_prompt_build` pre-prompt hook and skill, `lab/policy_diff.py` monotonic Z3 grant verifier, 24-tuple Cedar live gate, loopback console, static GitHub Pages walkthrough, 62 unit tests, and CI verification) was built specifically for OpenClaw Challenge: Round 2.
 - **No external LLM APIs or paid services:** No inference model, LLM provider, or paid API is called during `./demo.sh` or `./demo.sh --check`. All invoice data, vendor endpoints, outbox entries, and broker tickets are synthetic local fixtures. The 2:40 demo video uses locally synthesized English narration generated offline on an NVIDIA DGX Spark with matching SRT captions.

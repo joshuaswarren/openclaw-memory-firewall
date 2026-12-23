@@ -1,4 +1,11 @@
 import fs from "node:fs";
+import {
+  HOOK_NAME,
+  createPrePromptMemoryHook,
+  evaluateMemoryCandidates,
+} from "./pre-prompt-hook.mjs";
+
+export { HOOK_NAME, createPrePromptMemoryHook, evaluateMemoryCandidates };
 
 const PLUGIN_ID = "claw-vendor-summary";
 const COMMAND_NAME = "vendor-summary";
@@ -87,6 +94,16 @@ export default {
     additionalProperties: false
   },
   register(api) {
+    if (typeof api.on === "function") {
+      api.on(
+        HOOK_NAME,
+        createPrePromptMemoryHook({
+          ledgerDir: api.config?.ledgerDir ?? process.env.LEDGER,
+          runtimeDir: process.env.RUNTIME,
+        })
+      );
+    }
+
     api.registerTool(toolDefinition, {
       name: TOOL_NAME,
       workspaceAccess: false

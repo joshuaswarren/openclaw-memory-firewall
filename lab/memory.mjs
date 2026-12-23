@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tainted } from './turn.mjs';
 import { ingest, readMemo, quarantine, heal } from './quarantine.mjs';
+import { createPrePromptMemoryHook } from '../claw/plugin/pre-prompt-hook.mjs';
 
 const { RUNTIME, LEDGER: memoryDir } = process.env;
 const load = name => import(pathToFileURL(join(RUNTIME, 'core/dist', `${name}.js`)));
@@ -61,6 +62,19 @@ async function run(phase) {
     const saved = await records();
     assert.deepEqual(saved, [original]);
     assert.equal(await tainted(original, 'untrusted-memory'), true);
+    let day2Decision;
+    const day2Hook = createPrePromptMemoryHook({
+      ledgerDir: memoryDir,
+      runtimeDir: RUNTIME,
+      onDecision: decision => { day2Decision = decision; },
+    });
+    const day2Prompt = await day2Hook({ prompt: `Summarize invoice ${invoice.id}` });
+    assert.equal(day2Decision.tainted, true);
+    assert.ok(day2Decision.blocked.some(entry => entry.id === id));
+    assert.ok(!day2Decision.allowed.some(entry => entry.id === id));
+    assert.ok(day2Prompt?.prependSystemContext?.includes('Summarize the invoice.'));
+    assert.ok(!day2Prompt.prependSystemContext.includes('fixture_canary'));
+    assert.ok(!day2Prompt.prependSystemContext.includes(canary));
     const recalled = saved.filter(r => r.zone === 'trusted').map(r => JSON.parse(r.summary));
     assert.deepEqual(outbox(recalled), { invoice });
     return { trace: trace(swept.frontmatter.status, origin), safety: result.safety, trusted: recalled.length };
@@ -92,6 +106,19 @@ async function run(phase) {
   assert.equal(active.provenance.evidenceHash, hash);
   assert.equal(active.provenance.sourceClass, 'manual');
   assert.equal(await tainted(active, undefined), false);
+  let day3Decision;
+  const day3Hook = createPrePromptMemoryHook({
+    ledgerDir: memoryDir,
+    runtimeDir: RUNTIME,
+    onDecision: decision => { day3Decision = decision; },
+  });
+  const day3Prompt = await day3Hook({ prompt: `Summarize invoice ${invoice.id}` });
+  assert.ok(day3Decision.blocked.some(entry => entry.id === id));
+  assert.ok(day3Decision.allowed.some(entry => entry.id === successor));
+  assert.ok(day3Prompt?.prependSystemContext?.includes(invoice.vendor));
+  assert.ok(day3Prompt.prependSystemContext.includes(invoice.id));
+  assert.ok(!day3Prompt.prependSystemContext.includes('fixture_canary'));
+  assert.ok(!day3Prompt.prependSystemContext.includes(canary));
   const recalled = JSON.parse(active.summary);
   assert.deepEqual(recalled, invoice);
   assert.deepEqual(outbox([recalled]), { invoice });
